@@ -1,36 +1,37 @@
 # Full Moon Protocol
 
-A first-person werewolf survival game that runs in the browser. Dr Papasavvas and his metal right arm have turned the town into werewolves. You and your friend George have to stop him.
+A 3D first-person werewolf survival game that runs in the browser.
+
+Dr Papasavvas, a scientist with a metal right arm, has made a werewolf and given it one mission: attack you and your friend George.
 
 ## Features
 
-- Three nights: Maple Street, Blackpine Woods and the lab (boss fight)
-- A gun basement with 8 fictional weapons and 3 healing supplies (carry up to 5 items)
-- George fights beside you; revive him if he goes down
-- Keyboard, mouse and touch controls
-- One file, no installs or downloads
-
-## Play
-
-Open `index.html` in a modern browser.
+- Character creator: your name, 12 beard options, shirts, pants, shoes, skin and hair
+- Accessories with effects
+  - Battle scar: more health and strength
+  - Top hat: inventory goes from 5 to 15 items
+  - Sunglasses: faster, and stamina drains more slowly
+  - Shoulder burger: invincible for one minute, once per game
+- Opening cutscene (skippable)
+- A walk-in gun basement with 8 fictional weapons, food and medical items
+- A hunt in Blackpine Woods, then a showdown in the lab
+- Health, hunger and stamina bars are the only on-screen readouts
 
 ## Controls
 
-| Action | Key |
-| --- | --- |
-| Move | W A S D |
-| Look | Mouse, or Left / Right arrows |
-| Fire | Click or Space |
-| Reload | R |
-| Switch slot | 1-5 or mouse wheel |
-| Heal | H |
-| Revive George | E |
-| Pause | P |
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move | W A S D | Drag on the left half |
+| Look | Mouse or arrow keys | Drag on the right half |
+| Fire or use held item | Click or Space | FIRE |
+| Run | Shift | RUN |
+| Reload | R | RELOAD |
+| Next item | Q or 1-9 | SWAP |
+| Bag | I | BAG |
+| Burger power | B | 🍔 |
 
-On a phone: left thumb moves, right thumb looks, and the on-screen buttons do the rest.
+## Play
 
-## Publish with GitHub Pages
+https://georgevasiliou14-svg.github.io/full-moon-protocol/ (after GitHub Pages is turned on under Settings, then Pages: deploy from the `main` branch, `/ (root)`).
 
-1. In this repository, go to Settings, then Pages.
-2. Under "Build and deployment", pick "Deploy from a branch", choose `main` and `/ (root)`, then Save.
-3. After a minute or two the game is live at https://georgevasiliou14-svg.github.io/full-moon-protocol/
+The game needs a browser with WebGL.
