@@ -1,0 +1,20 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+    paths: ['*.html', '*.js', '*.css', 'android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash android/build.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk build/FullMoonProtocol.apk --target "$GITHUB_SHA" --title "Android app" --notes "Download FullMoonProtocol.apk and open it on your Android device."
