@@ -28,3 +28,14 @@ h3{margin:14px 0 6px;color:#e3b85a}
 .panel small{display:block;font-weight:normal;font-size:13px;margin-top:3px;opacity:.85}
 .panel .go{font-size:21px;margin:14px 6px;padding:14px 30px}
 .card{padding:22px 26px;background-color:#35322e}
+#boss{position:fixed;left:50%;top:12px;transform:translateX(-50%);width:min(420px,42vw);z-index:2;pointer-events:none;padding:6px 10px;text-align:center;font-size:13px}
+#boss i{display:block;height:13px;margin-top:4px;background:#000b;border:1px solid #000;border-radius:3px;overflow:hidden}#boss b{display:block;height:100%;background:linear-gradient(#e0473c,#7c1410)}
+#scope{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#000,#000) center/2px 70vmin no-repeat,linear-gradient(#000,#000) center/70vmin 2px no-repeat,radial-gradient(circle at center,#f22 0 3px,transparent 4px,transparent 40vmin,#111 40.5vmin,#000 43vmin)}
+.panel button img{display:block;width:78px;height:78px;border-radius:5px;margin:0 auto 3px;pointer-events:none}
+.panel button b{display:block}
+#moon{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#nice{position:fixed;left:50%;top:30%;transform:translateX(-50%);font:bold 34px Georgia,serif;color:#ffd84a;text-shadow:0 3px 8px #000;opacity:0;pointer-events:none;z-index:2}
+#nice.show{animation:pop .8s ease-out}@keyframes pop{0%{opacity:0;margin-top:14px}20%{opacity:1}100%{opacity:0;margin-top:-26px}}
+#talk{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2;padding:14px 22px;font-size:18px}
+#turn{position:fixed;left:14px;bottom:14px;z-index:4;display:flex;gap:10px}#turn button{padding:12px 18px}
+canvas#c{touch-action:none}

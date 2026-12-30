@@ -12,10 +12,11 @@ Dr Papasavvas, a scientist with a metal right arm, has made a werewolf and given
   - Top hat: inventory goes from 5 to 15 items
   - Sunglasses: faster, and stamina drains more slowly
   - Shoulder burger: invincible for one minute, once per game
-- Opening cutscene (skippable)
+- Two skippable cutscenes with synthesised sound, including drums and bass guitar
+- Scopes, aim assist, vibration on hits and a werewolf health bar
 - A walk-in gun basement with 8 fictional weapons, food and medical items
-- A hunt in Blackpine Woods, then a showdown in the lab
-- Health, hunger and stamina bars are the only on-screen readouts
+- A hunt in Blackpine Woods, with an enraged second phase at half health
+- Mission 2: talk to neighbours, then fight mini werewolves and put out fires
 
 ## Controls
 
@@ -25,6 +26,7 @@ Dr Papasavvas, a scientist with a metal right arm, has made a werewolf and given
 | Look | Mouse or arrow keys | Drag on the right half |
 | Fire or use held item | Click or Space | FIRE |
 | Run | Shift | RUN |
+| Scope | Right-click or Z | SCOPE |
 | Reload | R | RELOAD |
 | Next item | Q or 1-9 | SWAP |
 | Bag | I | BAG |

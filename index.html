@@ -14,18 +14,29 @@
   <div class="bar stone"><span>HUNGER</span><i><b id="hu"></b></i></div>
   <div class="bar stone"><span>STAMINA</span><i><b id="st"></b></i></div>
 </div>
+<div id="boss" class="stone hide"><span id="bossname">WEREWOLF</span><i><b id="bosshp"></b></i></div>
+<div id="scope" class="hide"></div>
+<canvas id="moon" class="hide"></canvas>
+<div id="nice">NICE!</div>
+<button id="talk" class="stone hide">💬 TALK (E)</button>
+<div id="turn" class="hide"><button class="stone" data-r="-0.6">⟲ Turn</button><button class="stone" data-r="0.6">Turn ⟳</button></div>
 <div id="pad" class="hide">
   <button class="stone" data-a="burger" id="bb">🍔</button>
   <button class="stone" data-a="bag">BAG</button>
   <button class="stone" data-a="swap">SWAP</button>
   <button class="stone" data-a="reload">RELOAD</button>
   <button class="stone" data-a="run">RUN</button>
+  <button class="stone" data-a="scope">SCOPE</button>
   <button class="stone big" data-a="fire">FIRE</button>
 </div>
 <div id="cine" class="hide"><div class="lb top"></div><div class="lb bot"><p id="sub"></p></div><button class="stone" id="skip">SKIP ▶▶</button></div>
 <div id="menu" class="hide"></div>
 <script src="engine.js"></script>
+<script src="audio.js"></script>
 <script src="models.js"></script>
+<script src="clip.js"></script>
+<script src="story.js"></script>
+<script src="street.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

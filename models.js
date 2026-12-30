@@ -113,6 +113,7 @@ const CLAW=gloss('#d8cfb4',{spec:.9}),FLESH=gloss('#4a0d0c',{spec:.8}),NOSE=glos
 function tufts(n,rx,ry,rz,len,flow){const b=baker();for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.39996,p=[Math.cos(a)*r*rx,y*ry,Math.sin(a)*r*rz];
   const d=norm([p[0]/rx/rx*.02+flow[0],p[1]/ry/ry*.02+flow[1],p[2]/rz/rz*.02+flow[2]]);seg(I,p,[p[0]+d[0]*len,p[1]+d[1]*len,p[2]+d[2]*len],len*.17,i%3?FUR:FUR2,GEO.cone,(g,M,m)=>b.add(g,M,m));}return b.done();}
 const CHEST=tufts(380,.33,.34,.26,.17,[0,-.9,-.3]),HIPS=tufts(150,.22,.2,.18,.12,[0,-1,-.2]),MANE=tufts(220,.2,.2,.2,.2,[0,-.5,-1]);
+const SHORTS=M_('cloth','#15161a',{ts:9,spec:.08,bump:.008}),STRIPE=M_('cloth','#e8e8e8',{ts:9}),WAIST=M_('cloth','#55565c',{ts:14,bump:.03}),out2=(g,M,m)=>draw(g,M,m);
 const clump=(set,M)=>set.forEach(c=>draw(c.mesh,M,c.mat));
 /* p: {walk, amp, attack(0..1 windup/strike), howl, t, fall, jaw} */
 function werewolf(base,p={},scale=1){
@@ -120,9 +121,11 @@ function werewolf(base,p={},scale=1){
   let B=T(base,0,0,0,0,0,0,scale);if(p.fall)B=T(B,0,.25*p.fall,0,0,0,1.45*p.fall);
   B=T(B,0,Math.abs(Math.sin(w))*.1*a,0);
   for(const d of[-1,1]){const s=Math.sin(w)*d*a,l=Math.max(0,Math.cos(w)*d)*a,hip=[d*.18,1.02,-.06],kn=[d*.26,.68+l*.1,.2+s*.3],hk=[d*.24,.3+l*.2,-.16+s*.45],ft=[d*.25,.07+l*.24,.08+s*.55];
-    seg(B,hip,kn,.165,FUR);orb(B,...kn,.11,.11,.11,FUR);seg(B,kn,hk,.11,FUR);orb(B,...hk,.072,.072,.072,FUR2);seg(B,hk,ft,.075,FUR2);
+    seg(B,hip,kn,.165,FUR);const q=[0,1,2].map(i=>hip[i]+(kn[i]-hip[i])*.78);
+    seg(B,[hip[0],hip[1]+.04,hip[2]],q,.205,SHORTS,GEO.taper);for(const k of[-.028,.028])seg(B,[hip[0]+d*.205,hip[1],hip[2]+k],[q[0]+d*.15,q[1],q[2]+k],.012,STRIPE,GEO.cyl);
+    if(d>0){const e=[hip[0]+(q[0]-hip[0])*.62,hip[1]+(q[1]-hip[1])*.62,hip[2]+(q[2]-hip[2])*.62+.172];orb(B,...e,.045,.045,.012,STRIPE);orb(B,e[0]+.022,e[1]+.012,e[2]+.006,.036,.036,.01,SHORTS);}orb(B,...kn,.11,.11,.11,FUR);seg(B,kn,hk,.11,FUR);orb(B,...hk,.072,.072,.072,FUR2);seg(B,hk,ft,.075,FUR2);
     orb(B,ft[0],ft[1],ft[2]+.07,.095,.062,.15,FUR2);for(let i=-1;i<2;i++)seg(B,[ft[0]+i*.05,ft[1],ft[2]+.18],[ft[0]+i*.065,.0+l*.2,ft[2]+.3],.02,CLAW,GEO.cone);}
-  orb(B,0,1.05,-.04,.22,.2,.18,FUR);clump(HIPS,T(B,0,1.05,-.04));
+  orb(B,0,1.03,-.05,.3,.21,.24,SHORTS);out2(GEO.cyl,T(B,0,1.17,-.05,0,0,0,.265,.055,.215),WAIST);for(const d of[-1,1])seg(B,[d*.03,1.19,.17],[d*.07,1.02,.21],.01,STRIPE,GEO.cyl);
   const S=T(B,0,1.02,-.04,.42-how*.55+a*.22+atk*.12);
   seg(S,[0,0,0],[0,.42,.04],.17,FUR,GEO.cyl);orb(S,0,.55,.05,.34+br,.35,.27+br,FUR);clump(CHEST,T(S,0,.55,.05));
   for(const d of[-1,1]){orb(S,d*.14,.62,.24,.15,.13,.1,BELLY);orb(S,d*.34,.7,.03,.17,.16,.16,FUR);}
@@ -158,7 +161,7 @@ function wolf(base,t=0,shake=0){
 }
 
 /* ---------- guns: barrel points to +z, grip at origin ---------- */
-const GM=()=>steel('#3b4046'),GB=()=>M_('metal','#1b1d20',{ts:6,spec:.7}),GW=()=>M_('plank','#8a4f2c',{ts:5,spec:.45,bump:.006}),GS=()=>steel('#c9ced4');
+const GM=()=>steel('#3b4046'),GB=()=>M_('flat','#1c1e22',{spec:.8,bump:0}),GW=()=>M_('plank','#8a4f2c',{ts:5,spec:.45,bump:.006}),GS=()=>steel('#c9ced4');
 function gun(id,B,out=draw){
   const c=(x,y,z,r,l,m)=>out(GEO.cyl,T(B,x,y,z,Math.PI/2,0,0,r,l,r),m),b=(x,y,z,sx,sy,sz,m,rx=0)=>block(B,x,y,z,sx,sy,sz,m,rx,0,0,out);
   const grip=m=>b(0,-.045,-.01,.017,.052,.026,m,.28);
@@ -176,6 +179,13 @@ function gun(id,B,out=draw){
     c(0,.04,.04,.006,.28,GS());seg(B,[0,.04,.32],[0,.04,.39],.018,GS(),GEO.cone,out);for(const d of[-1,1])b(d*.012,.04,.06,.01,.002,.03,gloss('#b33'));b(0,-.02,-.14,.022,.042,.05,GW(),-.2);grip(GW());guard();return .4;}
   return .2;
 }
+/* every gun carries an optic */
+const SIGHT={pistol:[.088,.02],magnum:[.098,.04],smg:[.098,.04],shotgun:[.096,.06],rifle:[.112,.04],lmg:[.112,.04],silver:[.098,.02]};
+function scope(id,B,out=draw){const d=SIGHT[id];if(!d)return;const[y,z]=d,m=GB(),c=(z0,r,l,mat)=>out(GEO.cyl,T(B,0,y,z0,Math.PI/2,0,0,r,l,r),mat);
+  c(z-.055,.016,.115,m);c(z+.05,.023,.035,m);c(z-.075,.02,.03,m);c(z+.0852,.019,.002,gloss('#3a9ad8',{spec:3}));
+  orb(B,0,y+.02,z,.008,.01,.008,GS(),out);for(const k of[-.035,.03])block(B,0,y-.022,z+k,.006,.014,.008,m,0,0,0,out);}
+function armed(id,B,out=draw){scope(id,B,out);return gun(id,B,out);}
+
 /* food and medical props, roughly palm sized, origin at centre */
 function prop(id,B,out=draw){
   const cyl=(y,r,h,m)=>out(GEO.cyl,T(B,0,y,0,0,0,0,r,h,r),m);
@@ -188,4 +198,15 @@ function prop(id,B,out=draw){
   else if(id==='medkit'){out(GEO.box,T(B,0,0,0,0,0,0,.13,.085,.06),M_('leather','#b82820',{ts:6,spec:.4}));block(B,0,0,.062,.018,.052,.003,gloss('#fff'),0,0,0,out);block(B,0,0,.063,.052,.018,.003,gloss('#fff'),0,0,0,out);block(B,0,.095,0,.045,.012,.012,GB(),0,0,0,out);}
   else if(id==='adren'){cyl(-.08,.018,.14,gloss('#e8c020'));cyl(.06,.008,.03,GS());cyl(.085,.0025,.05,GS());cyl(-.05,.019,.05,gloss('#222'));}
   else if(id==='ammo'){out(GEO.box,T(B,0,0,0,0,0,0,.12,.07,.07),M_('metal','#56602f',{ts:5}));for(let i=0;i<5;i++){out(GEO.cyl,T(B,-.08+i*.04,.06,0,0,0,0,.013,.05,.013),steel('#d0a040'));out(GEO.cone,T(B,-.08+i*.04,.11,0,0,0,0,.013,.03,.013),steel('#b86a40'));}}
+}
+
+const PINK=M_('skin','#dd9a94',{ts:4,bump:.02}),PINKD=M_('skin','#b06c6a',{ts:5});
+function pig(base,t=0,dead=0){
+  let B=base;if(dead)B=T(B,0,.02,0,0,0,1.5);
+  const breathe=dead?0:Math.sin(t*4)*.008,H=T(B,0,.42,.4,dead?0:.25+Math.sin(t*3)*.12);
+  orb(B,0,.42,0,.25+breathe,.24+breathe,.42,PINK);orb(H,0,0,.06,.16,.15,.17,PINK);
+  draw(GEO.cyl,T(H,0,-.03,.2,Math.PI/2,0,0,.07,.07,.07),PINKD);
+  for(const d of[-1,1]){orb(H,d*.028,-.03,.272,.013,.018,.006,NOSE);orb(H,d*.075,.045,.19,.018,.014,.012,NOSE);seg(H,[d*.09,.11,.04],[d*.17,.22,.1],.055,PINKD,GEO.cone);
+    for(const z of[.24,-.26]){seg(B,[d*.15,.3,z],[d*.16,.05,z+.02],.07,PINK);orb(B,d*.16,.035,z+.03,.05,.035,.055,NOSE);}}
+  for(let i=0;i<9;i++)orb(B,Math.sin(i*1.4)*.035,.5+Math.cos(i*1.4)*.035,-.42-i*.012,.014,.014,.014,PINKD);
 }

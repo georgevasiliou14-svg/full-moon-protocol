@@ -46,13 +46,14 @@ void main(){
   vec3 lit=mix(uGnd,uSky,N.y*.5+.5),spec=vec3(0.);
   float nl=max(dot(N,uSun),0.),sh=1.;
   vec3 q=vL.xyz*.5+.5;
-  if(uShOn>.5&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){sh=0.;for(int i=0;i<2;i++)for(int j=0;j<2;j++)sh+=step(q.z-.004,depth(q.xy+(vec2(float(i),float(j))-.5)/1024.))*.25;}
+  if(uShOn>.5&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){sh=0.;for(int i=0;i<3;i++)for(int j=0;j<3;j++)sh+=step(q.z-.003,depth(q.xy+(vec2(float(i),float(j))-1.)*1.2/2048.))/9.;}
   lit+=uSunC*nl*sh;spec+=uSunC*pow(max(dot(N,normalize(uSun+V)),0.),30.)*sh;
   for(int i=0;i<6;i++){vec3 d=uPP[i]-vW;float l=length(d);d/=l;float at=1./(1.+l*l*.35);lit+=uPC[i]*max(dot(N,d),0.)*at;spec+=uPC[i]*pow(max(dot(N,normalize(d+V)),0.),30.)*at;}
   vec3 fd=vW-uEye;float fl=length(fd);float cone=smoothstep(.80,.96,dot(fd/fl,uFD));
   float f=uFlash*cone/(1.+fl*fl*.035);lit+=vec3(1.,.93,.8)*f*max(dot(N,V),0.);spec+=vec3(f*pow(max(dot(N,V),0.),40.));
   float rim=pow(1.-max(dot(N,V),0.),3.);
   vec3 c=alb*lit+spec*uSpec+uSky*rim*.35+alb*uEmit;
+  c*=1.-.45*(1.-smoothstep(0.,.7,vW.y))*(1.-max(N.y,0.))*uShOn;
   c=c/(c+vec3(.75))*1.45;
   c=pow(c,vec3(1./2.2));
   c=mix(uFog,c,exp(-fl*uFogD));
@@ -72,7 +73,7 @@ void main(){vec3 d=normalize(uF+uR*v.x+uU*v.y);vec3 c=mix(uHor,uTop,clamp(d.y*2.
   gl_FragColor=vec4(c,1.);}`);
 
 /* ---------- shadow target ---------- */
-const SH=1024,shTex=gl.createTexture(),shFB=gl.createFramebuffer(),shRB=gl.createRenderbuffer();
+const SH=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),shTex=gl.createTexture(),shFB=gl.createFramebuffer(),shRB=gl.createRenderbuffer();
 gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SH,SH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
 gl.bindRenderbuffer(gl.RENDERBUFFER,shRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SH,SH);
@@ -95,7 +96,7 @@ function rbox(e){const src=ball(24,16),out=[];const pw=(v,k)=>Math.sign(v)*Math.
     out.push(pw(cx,e)*pw(ce,e),pw(y,e),pw(cz,e)*pw(ce,e));const n=norm([pw(cx,2-e)*pw(ce,2-e),pw(y,2-e),pw(cz,2-e)*pw(ce,2-e)]);out.push(...n);}
   return out;}
 const GEO={
-  ball:mesh(ball(16,11)),box:mesh(rbox(.18)),soft:mesh(rbox(.55)),
+  ball:mesh(ball(22,15)),box:mesh(rbox(.18)),soft:mesh(rbox(.55)),
   cyl:mesh(lathe([[0,0],[1,0],[1,0],[1,1],[1,1],[0,1]],16)),
   taper:mesh(lathe([[0,0],[1,0],[1,0],[.68,1],[.68,1],[0,1]],14)),
   cone:mesh(lathe([[0,0],[1,0],[1,0],[0,1]],8))
@@ -138,7 +139,8 @@ const IMG={
   leather:paint((i,j,n,c)=>grey(140+n*80+c*60-30),128),
   bun:paint((i,j,n,c)=>grey(c>.78?255:180+n*50),64)
 };
-const TEXS={};for(const k in IMG){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,IMG[k]);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);TEXS[k]=t;}
+const ANISO=gl.getExtension('EXT_texture_filter_anisotropic');
+const TEXS={};for(const k in IMG){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,IMG[k]);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);if(ANISO)gl.texParameterf(gl.TEXTURE_2D,ANISO.TEXTURE_MAX_ANISOTROPY_EXT,4);TEXS[k]=t;}
 document.documentElement.style.setProperty('--stone',`url(${canvas(256,x=>{x.drawImage(IMG.stone,0,0);x.fillStyle='rgba(30,28,24,.55)';x.fillRect(0,0,256,256);}).toDataURL()})`);
 
 const MATS=new Map();
@@ -148,7 +150,7 @@ function M_(tex,hex,o={}){const key=tex+hex+JSON.stringify(o);let m=MATS.get(key
 /* ---------- frame rendering ---------- */
 let LIST=[],VLIST=[];
 const draw=(geo,M,mat)=>LIST.push([geo,M,mat]);
-function resize(){const k=Math.min(devicePixelRatio||1,1280/Math.max(innerWidth,1));const w=innerWidth*k|0,h=innerHeight*k|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}}
+function resize(size){const k=Math.min(devicePixelRatio||1,1600/Math.max(innerWidth,1));const w=size?size:innerWidth*k|0,h=size?size:innerHeight*k|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}}
 function attribs(m,normals){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(0);
   if(normals){gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(1);}else gl.disableVertexAttribArray(1);}
 const quad=mesh([-1,-1,0,0,0,1, 1,-1,0,0,0,1, 1,1,0,0,0,1, -1,-1,0,0,0,1, 1,1,0,0,0,1, -1,1,0,0,0,1]);
@@ -161,8 +163,8 @@ function item([geo,M,m]){const u=MAIN.u;
   gl.uniform3fv(u.uC,m.c);gl.uniform1f(u.uTS,m.ts);gl.uniform1f(u.uSpec,m.spec);gl.uniform1f(u.uBump,m.bump);gl.uniform1f(u.uEmit,m.emit);gl.uniform1f(u.uA,m.a);
   attribs(geo,true);gl.drawArrays(gl.TRIANGLES,0,geo.n);}
 /* env: {sun, sunC, sky, gnd, fog, fogD, top, hor, outdoor}; lights: [[pos,color],...] */
-function render(eye,target,env,lights,flash,fov=1.15){
-  resize();
+function render(eye,target,env,lights,flash,fov=1.15,size=0){
+  resize(size);
   const{f,r,u:up}=basis(eye,target),as=cv.width/cv.height,vp=mul(perspective(fov,as,.04,140),view(eye,target));
   const sun=norm(env.sun),ctr=[eye[0]+f[0]*8,0,eye[2]+f[2]*8],lp=mul(ortho(17,1,70),view([ctr[0]+sun[0]*30,sun[1]*30,ctr[2]+sun[2]*30],ctr));
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);
