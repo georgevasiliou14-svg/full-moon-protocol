@@ -28,6 +28,7 @@ function drawDoor(dt){
   const HOWL=8.9,HIT=HOWL+5.4;
   if(t<4.6){W=basement();lights=[...W.lights,[[0,1.6,-6.2],[.4,.7,1.6]]];scenery(W);
     once('creak',.8,()=>SFX.creak());door(smooth((t-1)/2.3)*1.9);
+    human(T(I,-1.5,0,-4.6,0,2.6),GEORGE,{t});human(T(I,1.5,0,-4.7,0,-2.6),LENA,{t:t+1});
     const k=smooth((t-3.1)/1.5);eye=[0,1.62+Math.abs(Math.sin(k*9.4))*.04,-3.2-2.2*k];look=[0,1.4,-8];
     if(t>3.2&&t>(cine.nextStep||0)){cine.nextStep=t+.45;SFX.step('wood');}
     if(t<3.1){const reach=smooth(t/.8)*(1-smooth((t-2)/.8)),L=lookOf(hero);seg(I,[.45,.95,-3.4],[.45-.14*reach,1+.15*reach,-3.7-reach],.055,L.shirtM);orb(I,.45-.14*reach,1+.15*reach,-3.73-reach,.05,.045,.065,skinM(L.skin));}
@@ -36,6 +37,7 @@ function drawDoor(dt){
     once('howl',HOWL,()=>playClip());
     const camZ=22-6.3*clamp((t-4.6)/4.2,0,1);
     if(t<HOWL&&t>(cine.nextStep||0)){cine.nextStep=t+.55;SFX.step('ground');}
+    for(const[x,look0,dz]of[[-1.9,GEORGE,3],[2,LENA,3.4]])human(T(I,x,0,camZ-dz,0,Math.PI),look0,{t:t+x,walk:t<HOWL?t*6:0,amp:t<HOWL?.8:0,...RIFLE_ARMS});
     eye=[0,1.62+(t<HOWL?Math.abs(Math.sin(t*5.7))*.05:0),camZ];look=[.3,.9,7];
     const px=.6,pz=6.5;
     once('pounce',HIT,()=>{SFX.jumpscare();SFX.squeal();buzz([500,80,300]);});
@@ -64,7 +66,7 @@ function endDoor(){stopClip();closeCine();enter('hunt');}
 /* ---------- half health: the doctor, the moon, the red werewolf ---------- */
 const RFUR=M_('fur','#a3241a',{ts:2.2,bump:.09,spec:.2,emit:.12}),RFUR2=M_('fur','#5c100c',{ts:2.5,bump:.09,emit:.1}),RBELLY=M_('fur','#c2483a',{ts:2.5,bump:.08});
 function beast(M,pose,scale,red){const from=LIST.length;werewolf(M,pose,scale);if(red){const eye=glow('#ffb81c');for(let i=from;i<LIST.length;i++){const m=LIST[i][2];LIST[i][2]=m===FUR?RFUR:m===FUR2?RFUR2:m===BELLY?RBELLY:m===eye?M_('flat','#fff000',{emit:7}):m;}}}
-function enrage(){const f=G.foe;Object.assign(f,{red:true,speed:5.3,dmg:50,swing:.85,rest:1.2,cd:2,howl:1.6,atk:0,nextRoar:3});G.raged=true;}
+function enrage(){const f=G.foe;Object.assign(f,{red:true,speed:5.9,dmg:99,swing:.45,rest:.55,cd:2,howl:1.6,atk:0,nextRoar:3});G.raged=true;}
 const moonCv=document.getElementById('moon'),moonTex=(()=>{const c=canvas(512,x=>{x.fillStyle='#e9e5d2';x.beginPath();x.arc(256,256,200,0,7);x.fill();x.save();x.clip();
   for(let i=0;i<420;i++){const r=rnd(3,i<14?75:i<60?28:11),a=rnd(0,7),d=Math.sqrt(Math.random())*200,cx=256+Math.cos(a)*d,cy=256+Math.sin(a)*d,sh=x.createRadialGradient(cx,cy,0,cx,cy,r);const al=i<14?rnd(.25,.45):rnd(.08,.25);sh.addColorStop(0,`rgba(95,92,82,${al})`);sh.addColorStop(.7,`rgba(95,92,82,${al*.6})`);sh.addColorStop(1,'rgba(95,92,82,0)');x.fillStyle=sh;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();if(i>60&&i%3===0){x.strokeStyle='rgba(255,253,240,.45)';x.lineWidth=1.2;x.beginPath();x.arc(cx,cy,r*.6,2.4,5.6);x.stroke();}}x.restore();});return c;})();
 function paintMoon(k){const w=moonCv.width=innerWidth,h=moonCv.height=innerHeight,x=moonCv.getContext('2d'),s=Math.min(w,h)*(.75+k*.1);
@@ -87,7 +89,6 @@ function drawRage(dt){
     const turned=smooth((t-4.6)/.6),da=-Math.PI/2+turned*Math.PI;
     human(T(I,0,0,-4.6,0,face(da)),DOC,{t,armR:arm,lean,headX:hit?-.1:.05,headY:t>2&&t<2.8?Math.sin(t*25)*.12:0});
     once('punch',4,()=>{thump(0,1);SFX.crack();buzz(200);burst([.2,1.05,-5.2],18,gloss('#eee'),2,.04,2);});
-    once('line',4.8,()=>{speak('I am gonna make him stronger!',.6,1);voice(0,1.6,150,95,.25,{form:600,rasp:28,breath:.3,drive:4});});
     if(t<4.6){eye=mix([1.3,1.9,-2.6],[.9,1.8,-3.3],t/4.6);look=[0,1.35,-5.7];}else{eye=mix([.5,1.65,-2.5],[.2,1.7,-3.2],(t-4.8)/2.5);look=[0,1.5,-4.6];}
     if(t>4&&t<4.5)eye=shake(eye,.06);
     line=t<2.5?'Dr Papasavvas is watching on his camera...':t<4.8?'Dr Papasavvas: "NO! They are beating him!"':'Dr Papasavvas: "IM GONNA MAKE HIM STRONGER!"';

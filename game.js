@@ -107,7 +107,7 @@ function newGame(){
   const a=hero.acc;
   G={maxHp:100+(a.scar?40:0),slots:a.hat?15:5,str:a.scar?1.25:1,speed:a.glasses?1.2:1,drain:a.glasses?.5:1,burger:a.burger?1:0,
     inv:[],held:0,hunger:100,stam:100,inv_t:0,boost:0,stage:'basement'};
-  G.hp=G.maxHp;G.zoom=false;G.attacked=false;G.seenRage=false;
+  G.hp=G.maxHp;G.zoom=false;G.attacked=false;G.seenRage=false;G.checkpoint='walk';
 }
 function enter(stage){
   G.stage=stage;bits=[];
@@ -123,7 +123,7 @@ function enter(stage){
     G.pick=[it('ammo',-7,9,.2),it('ammo',9,-2,.2),it('ammo',-4,-16,.2),it('apple',6,14,.2),it('jerky',-11,2,.2),it('bandage',8,-9,.2),it('beans',-15,-2,.2)];
     G.foe={x:.4,z:8,hp:1800,max:1800,speed:4.3,cd:1,atk:0,walk:0,a:Math.PI/2,stuck:0,side:1,howl:1.5,dead:0,dmg:34,swing:1.15,rest:1.7,h:2.6};}
   if(stage==='street')setupStreet();
-  Object.assign(G.g,{hp:100,down:0,cd:1,walk:0,amp:0});
+  G.l={x:G.g.x-3,z:G.g.z,a:G.g.a};for(const q of allies())Object.assign(q,{hp:100,down:0,cd:1,walk:0,amp:0});G.shoutT=undefined;
   G.save=JSON.stringify({inv:G.inv,held:G.held,burger:G.burger});
   show(null);mode='play';ui(true);
 }
@@ -213,24 +213,20 @@ function update(dt){
 
   if(G.stage==='street'){updateStreet(dt);if(mode!=='play')return;}
 
-  // George
-  const q=G.g;q.cd-=dt;q.shot=Math.max(0,(q.shot||0)-dt);
-  if(q.down>0){q.down-=dt;if(q.down<=0)q.hp=60;}
-  else{const d=Math.hypot(p.x-q.x,p.z-q.z);const went=chase(q,p,2.3,3.4*(d>5?1.8:1),dt,.28);q.amp=went?1:0;if(went)q.walk+=dt*9;
-    if(d>14){q.x=p.x;q.z=p.z;}
-    const e=targets().find(e=>Math.hypot(e.x-q.x,e.z-q.z)<12&&sight(q,e));if(e){if(!went)q.a=Math.atan2(e.z-q.z,e.x-q.x);if(q.cd<=0){q.cd=1.3;q.shot=.15;damage(e,16);hiss(2200,.15,.18);}}}
+  allies().forEach((q,i)=>updateAlly(q,i,dt));
 
   if(f){
     if(f.dead){f.dead+=dt;G.won-=dt;if(G.won<=0)won();}
     else{
       if(!G.raged&&f.hp<=f.max/2){if(G.seenRage)enrage();else{firing=false;rageScene();return;}}
       if(f.red&&(f.nextRoar-=dt)<=0){f.nextRoar=3.2;SFX.roar();}
-      f.cd-=dt;const dp=Math.hypot(p.x-f.x,p.z-f.z),dq=q.down>0?1e9:Math.hypot(q.x-f.x,q.z-f.z),t=dq<dp*.6?q:p,d=Math.min(dp,t===q?dq:dp);
+      f.cd-=dt;G.grace=Math.max(0,(G.grace||0)-dt);const dp=Math.hypot(p.x-f.x,p.z-f.z);let t=p,d=dp;for(const q of allies()){const dq=Math.hypot(q.x-f.x,q.z-f.z);if(!(q.down>0)&&dq<dp*.6&&dq<d){t=q;d=dq;}}
+      if(!f.red)shouting(dt);
       if(f.howl>0){f.howl-=dt;f.a=Math.atan2(p.z-f.z,p.x-f.x);f.amp=0;}
       else{
         if(f.atk){const before=f.atk;f.atk+=dt/f.swing;f.amp=0;   // slow, readable swing
           if(before<.82&&f.atk>=.82){const ft=f.tgt,fd=Math.hypot(ft.x-f.x,ft.z-f.z);hiss(1200,.2,.3);
-            if(fd<(f.red?2.5:2.15)){if(ft===p){if(!G.inv_t){G.hp-=f.dmg;G.pain=.7;SFX.hurt();}}else{q.hp-=34;if(q.hp<=0){q.hp=0;q.down=15;}}}}
+            if(fd<(f.red?2.5:2.15)){if(ft===p){if(!G.inv_t&&!G.grace){if(f.red){G.hp=G.hp>1?1:0;G.grace=1.6;if(G.hp)callout('lena','You are nearly down! Heal, quick!');}else G.hp-=f.dmg;G.pain=.7;SFX.hurt();}}else{ft.hp-=34;if(ft.hp<=0){ft.hp=0;ft.down=15;}}}}
           if(f.atk>=1){f.atk=0;f.cd=f.rest;}}
         else{const went=chase(f,t,1.5,f.cd>.6?f.speed*.45:f.speed,dt,.4);f.amp=went?1:0;if(went)f.walk+=dt*(f.cd>.6?6:11);
           if(d<(f.red?2.2:1.85)&&f.cd<=0){f.atk=.001;f.tgt=t;SFX.growl();}}
@@ -240,7 +236,11 @@ function update(dt){
   if(G.hp<=0){G.hp=0;G.dead=.001;firing=false;}
 }
 function bars(){const f=G.foe;$('boss').classList.toggle('hide',!(mode==='play'&&f));if(f){$('bosshp').style.width=clamp(f.hp/f.max*100,0,100)+'%';$('bossname').textContent=f.red?'ENRAGED WEREWOLF':'WEREWOLF';}
-  if(G.stage==='street'&&G.attacked&&mode==='play'){const left=G.minis.filter(m=>!m.dead);$('boss').classList.remove('hide');$('bossname').textContent=`MINI WEREWOLVES ${left.length} · FIRES ${G.fires.filter(o=>!o.out).length}`;$('bosshp').style.width=G.minis.reduce((a,m)=>a+Math.max(0,m.hp),0)/(G.minis.length*90)*100+'%';}
+  if(G.stage==='street'&&mode==='play'){const left=G.minis.filter(m=>!m.dead),bar=(label,v)=>{$('boss').classList.remove('hide');$('bossname').textContent=label;$('bosshp').style.width=clamp(v,0,1)*100+'%';};
+    const life=()=>G.minis.reduce((a,m)=>a+Math.max(0,m.hp),0)/G.minis.reduce((a,m)=>a+(m.max||90),0);
+    if(G.phase==='attack')bar(`MINI WEREWOLVES ${left.length} · FIRES ${G.fires.filter(o=>!o.out).length}`,life());
+    else if(G.phase==='repair')bar(G.tools?'REPAIRING THE CRANE':"GET LENA'S TOOL BUCKET",G.fixes.reduce((a,f)=>a+Math.min(1,f.p),0)/3);
+    else if(G.phase==='march'&&left.length)bar('WEREWOLVES '+left.length,life());else $('boss').classList.add('hide');}
   $('talk').classList.toggle('hide',!(mode==='play'&&nearNpc()));
   const sc=G.zoom&&!G.dead&&mode==='play';$('scope').classList.toggle('hide',!sc);
   $('hp').style.width=clamp(G.hp/G.maxHp*100,0,100)+'%';$('hp').style.background=G.inv_t?'linear-gradient(#ffe878,#c88a10)':'';$('hu').style.width=G.hunger+'%';$('st').style.width=G.stam+'%';
@@ -260,10 +260,9 @@ function drawGame(){
     const spin=G.stage==='basement'?0:clock*1.5,y=o.y+(G.stage==='basement'?0:Math.sin(clock*3)*.05+.15);
     if(GUNS[o.id])armed(o.id,T(I,o.x,y+.04,o.z-.2,0,o.ry,Math.PI/2,1.7));else prop(o.id,T(I,o.x,y,o.z,0,spin,0,G.stage==='basement'?1:1.5));
     if(G.stage!=='basement')lights.push([[o.x,.8,o.z],[.5,.45,.2]]);}
-  const q=G.g;human(T(I,q.x,0,q.z,0,face(q.a)),GEORGE,{walk:q.walk,amp:q.amp,t:clock,fall:q.down>0?1:0,armR:q.down>0?null:[[-.24,1.2,.16],[-.1,1.24,.4]],armL:q.down>0?null:[[.22,1.14,.24],[-.02,1.2,.6]]});
-  if(!(q.down>0)){const M=T(I,q.x,0,q.z,0,face(q.a));gun('rifle',T(M,-.08,1.26,.42));if(q.shot){orb(M,-.08,1.3,1.06,.07,.07,.13,glow('#ffd060'));lights.push([[q.x,1.4,q.z],[4,2.6,1]]);}}
+  drawAlly(G.g,GEORGE,lights);drawAlly(G.l,LENA,lights);
   if(f){const M=T(I,f.x,0,f.z,0,face(f.a)),fall=f.dead?Math.min(1,f.dead*1.6):0;
-    beast(M,{walk:f.walk,amp:f.amp,t:clock*(f.red?2:1),attack:f.atk,howl:f.howl>0?1:0,fall,jaw:f.dead?.5:f.red?.7+Math.sin(clock*14)*.12:undefined},f.red?1.5:1.08,f.red);if(f.red)lights.push([[f.x,2.2,f.z],[2.4,.25,.15]]);lights.push([[f.x+Math.cos(f.a)*.9,2,f.z+Math.sin(f.a)*.9],[.7,.45,.15]]);}
+    beast(M,{gallop:f.red&&f.amp?1:0,walk:f.walk,amp:f.amp,t:clock*(f.red?2:1),attack:f.atk,howl:f.howl>0?1:0,fall,jaw:f.dead?.5:f.red?.7+Math.sin(clock*14)*.12:undefined},f.red?1.5:1.08,f.red);if(f.red)lights.push([[f.x,2.2,f.z],[2.4,.25,.15]]);lights.push([[f.x+Math.cos(f.a)*.9,2,f.z+Math.sin(f.a)*.9],[.7,.45,.15]]);}
   stepBits(mode==='play'?1/60:0);
   const s1=held(),z=G.zoom&&s1&&ZOOM[s1.id]||1;
   if(!G.dead&&z===1)viewmodel(eye,target,bob);
@@ -357,7 +356,7 @@ function drawCine(dt){
   if(t>33.4)endIntro();
 }
 function endIntro(){stopMusic();cine=null;bits=[];$('cine').classList.add('hide');$('fx').style.background='';
-  brief('Mission 1: Gear up',`This is George's gun basement, ${esc(hero.name)}. Walk up to a weapon on the side tables to take it. Look straight at food and medicine on the middle table to take them. You can carry ${G.slots} items. Leave through the green-lit door when you are ready.`,()=>enter('basement'));}
+  brief('Mission 1: Gear up',`This is George and his sister Lena's gun basement, ${esc(hero.name)}. Walk up to a weapon on the side tables to take it. Look straight at food and medicine on the middle table to take them. You can carry ${G.slots} items. Leave through the green-lit door when you are ready.`,()=>enter('basement'));}
 
 /* ---------- pictures for the menus ---------- */
 const THUMBS={},STUDIO={sun:[.4,.7,.6],sunC:[.9,.85,.8],sky:[.55,.55,.6],gnd:[.22,.2,.18],fog:[.13,.12,.11],fogD:0};
@@ -380,7 +379,7 @@ function on(id,fn){$(id).onclick=()=>{audio();fn();};}
 function brief(title,text,next){mode='menu';if(G)ui(false);if(document.pointerLockElement)document.exitPointerLock();
   show(`<div class="card stone"><h1>${title}</h1><p>${text}</p><button class="go stone" id="ok">Continue</button></div>`);on('ok',next);}
 function title(){mode='menu';G=null;ui(false);
-  show(`<h1>FULL MOON PROTOCOL</h1><p>A mad scientist. A werewolf. You and George.</p><button class="go stone" id="s">Start</button><p><small>Touch: left thumb moves, right thumb looks. Keys: WASD move · Shift run · click fire · right-click or Z scope · R reload · Q swap · I bag · B burger · Sound on!</small></p>`);on('s',creator);}
+  show(`<h1>FULL MOON PROTOCOL</h1><p>A mad scientist. Monsters. You, George and Lena.</p><button class="go stone" id="s">Start</button><p><small>Touch: left thumb moves, right thumb looks. Keys: WASD move · Shift run · click fire · right-click or Z scope · R reload · Q swap · I bag · B burger · Sound on!</small></p>`);on('s',creator);}
 let previewScroll=0;
 function creator(){
   mode='creator';G=null;ui(false);$('turn').classList.remove('hide');

@@ -56,6 +56,7 @@ void main(){
   c*=1.-.45*(1.-smoothstep(0.,.7,vW.y))*(1.-max(N.y,0.))*uShOn;
   c=c/(c+vec3(.75))*1.45;
   c=pow(c,vec3(1./2.2));
+  float lum=dot(c,vec3(.3,.59,.11));c=mix(vec3(lum),c,1.12);c=mix(c,c*c*(3.-2.*c),.35);c*=mix(vec3(.93,.98,1.09),vec3(1.07,1.01,.93),lum);
   c=mix(uFog,c,exp(-fl*uFogD));
   gl_FragColor=vec4(c,uA);
 }`);
@@ -73,7 +74,7 @@ void main(){vec3 d=normalize(uF+uR*v.x+uU*v.y);vec3 c=mix(uHor,uTop,clamp(d.y*2.
   gl_FragColor=vec4(c,1.);}`);
 
 /* ---------- shadow target ---------- */
-const SH=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),shTex=gl.createTexture(),shFB=gl.createFramebuffer(),shRB=gl.createRenderbuffer();
+const SH=Math.min(innerWidth*(devicePixelRatio||1)>1100?2048:1024,gl.getParameter(gl.MAX_TEXTURE_SIZE)),shTex=gl.createTexture(),shFB=gl.createFramebuffer(),shRB=gl.createRenderbuffer();
 gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SH,SH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
 gl.bindRenderbuffer(gl.RENDERBUFFER,shRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SH,SH);
@@ -171,7 +172,7 @@ function render(eye,target,env,lights,flash,fov=1.15,size=0){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);
   gl.bindFramebuffer(gl.FRAMEBUFFER,shFB);gl.viewport(0,0,SH,SH);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.useProgram(SHADOW.p);gl.uniformMatrix4fv(SHADOW.u.uVP,false,lp);
-  for(const[geo,M,m]of LIST){if(m.a<1||m.emit>1)continue;gl.uniformMatrix4fv(SHADOW.u.uM,false,M);attribs(geo,false);gl.drawArrays(gl.TRIANGLES,0,geo.n);}
+  for(const[geo,M,m]of LIST){if(m.a<1||m.emit>1||(geo.n<6000&&(Math.abs(M[12]-ctr[0])>17||Math.abs(M[14]-ctr[2])>17)))continue;gl.uniformMatrix4fv(SHADOW.u.uM,false,M);attribs(geo,false);gl.drawArrays(gl.TRIANGLES,0,geo.n);}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...env.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.bindTexture(gl.TEXTURE_2D,shTex);gl.activeTexture(gl.TEXTURE0);
   if(env.outdoor){const t=Math.tan(fov/2);gl.useProgram(SKY.p);const s=SKY.u;gl.uniform3fv(s.uF,f);gl.uniform3f(s.uR,r[0]*t*as,r[1]*t*as,r[2]*t*as);gl.uniform3f(s.uU,up[0]*t,up[1]*t,up[2]*t);

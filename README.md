@@ -16,7 +16,10 @@ Dr Papasavvas, a scientist with a metal right arm, has made a werewolf and given
 - Scopes, aim assist, vibration on hits and a werewolf health bar
 - A walk-in gun basement with 8 fictional weapons, food and medical items
 - A hunt in Blackpine Woods, with an enraged second phase at half health
-- Mission 2: talk to neighbours, then fight mini werewolves and put out fires
+- Mission 2: talk to neighbours, fight mini werewolves, put out fires, repair a crane and follow the scientist north
+- George and Lena fight beside you the whole game
+- A finale with a three-headed dragon (to be continued)
+- Character voices: text-to-speech, replaceable with recordings (see `voices/README.md`)
 
 ## Controls
 

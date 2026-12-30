@@ -39,3 +39,4 @@ h3{margin:14px 0 6px;color:#e3b85a}
 #talk{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2;padding:14px 22px;font-size:18px}
 #turn{position:fixed;left:14px;bottom:14px;z-index:4;display:flex;gap:10px}#turn button{padding:12px 18px}
 canvas#c{touch-action:none}
+#say{position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:2;pointer-events:none;padding:8px 16px;max-width:54vw;text-align:center;font-size:17px}

@@ -19,6 +19,13 @@ function seg(base,a,b,r,mat,geo=GEO.taper,out=draw){const d=sub(b,a),l=Math.hypo
 const orb=(base,x,y,z,rx,ry,rz,mat,out=draw)=>out(GEO.ball,T(base,x,y,z,0,0,0,rx,ry,rz),mat);
 const block=(base,x,y,z,sx,sy,sz,mat,rx=0,ry=0,rz=0,out=draw)=>out(GEO.box,T(base,x,y,z,rx,ry,rz,sx,sy,sz),mat);
 
+const LIMB={thigh:mesh(lathe([[0,0],[.85,0],[1,.18],[1,.38],[.82,.7],[.66,1],[0,1]],14)),calf:mesh(lathe([[0,0],[.75,0],[1,.22],[.92,.4],[.62,.75],[.55,1],[0,1]],14)),
+  upper:mesh(lathe([[0,0],[.85,0],[1,.25],[.95,.55],[.68,.85],[.66,1],[0,1]],14)),fore:mesh(lathe([[0,0],[.78,0],[1,.22],[.85,.45],[.55,.85],[.55,1],[0,1]],14))};
+const SHAG=(()=>{const out=[];for(let i=0;i<70;i++){const k=(i+.5)/70,a=i*2.39996,c=Math.cos(a),z=Math.sin(a),base=[c*.8,k,z*.8],tip=[c*1.7,k-.2,z*1.7],y=sub(tip,base),l=Math.hypot(...y),n=norm(y),x=norm(cross(n,[0,1,0])),w=cross(x,n),r=.22;
+  const M=[x[0]*r,x[1]*r*.3,x[2]*r,0,y[0],y[1],y[2],0,w[0]*r,w[1]*r*.3,w[2]*r,0,base[0],base[1],base[2],1],d=GEO.cone.data;
+  for(let j=0;j<d.length;j+=6){const p=d[j],q=d[j+1],s=d[j+2];out.push(M[0]*p+M[4]*q+M[8]*s+M[12],M[1]*p+M[5]*q+M[9]*s+M[13],M[2]*p+M[6]*q+M[10]*s+M[14],...norm([x[0]*d[j+3]+n[0]*d[j+4]+w[0]*d[j+5],x[1]*d[j+3]+n[1]*d[j+4]+w[1]*d[j+5],x[2]*d[j+3]+n[2]*d[j+4]+w[2]*d[j+5]]));}}return mesh(out);})();
+const rndS=i=>{const v=Math.sin(i*91.7)*43758.5;return v-Math.floor(v);};
+const HAIR=(()=>{const b=baker();for(let i=0;i<60;i++){const a=rndS(i)*6.283,e=rndS(i+77),x=Math.cos(a)*(.1*(1-e*.6)),z=Math.sin(a)*(.105*(1-e*.6))-.02,y=.055+e*.085;if(z>.05&&y<.09)continue;seg(I,[x,y,z],[x*1.16,y-.035,z*1.14-.012],.017,0,GEO.cone,(g,M)=>b.add(g,M,0));}return b.done()[0].mesh;})();
 const TORSO=mesh(lathe([[0,0],[.15,0],[.155,.1],[.145,.2],[.19,.38],[.215,.48],[.19,.55],[.08,.6],[0,.6]],20));
 const COAT=mesh(lathe([[.235,-.4],[.18,0],[.165,.1],[.16,.2],[.205,.38],[.228,.48],[.2,.56],[.08,.62]],20));
 
@@ -48,7 +55,6 @@ function beard(H,style,m,out){
   if(style==='Soul patch'){o(0,-.085,.094,.016,.022,.012);}
   if(style==='Viking braid'){jaw(.038);stache();for(let i=0;i<5;i++)o(Math.sin(i*2.1)*.012,-.13-i*.038,.085,.035-i*.004,.028,.03-i*.003);out(GEO.cyl,T(H,0,-.315,.085,0,0,0,.022,.02,.022),gloss('#c9a03c'));}
 }
-const rndS=i=>{const v=Math.sin(i*91.7)*43758.5;return v-Math.floor(v);};
 
 /* o: look, pose {walk, amp, armR, armL, lean, t, fall}. Model faces +z; its right side is -x. */
 function human(base,o,pose={},out=draw){
@@ -57,13 +63,13 @@ function human(base,o,pose={},out=draw){
   let B=base;if(pose.fall)B=T(B,0,.12*pose.fall,0,-1.5*pose.fall);
   const P=T(B,0,bob,0,(pose.lean||0));
   for(const d of[-1,1]){const s=Math.sin(w)*d*a,hip=[d*.09,.9,0],knee=[d*.1,.5+Math.max(0,s)*.06,s*.24+.02],foot=[d*.11,.09+Math.max(0,Math.cos(w)*d)*.12*a,s*.42];
-    seg(P,hip,knee,.092,pn,GEO.taper,out);orb(P,...knee,.064,.066,.064,pn,out);seg(P,knee,foot,.066,pn,GEO.taper,out);
+    seg(P,hip,knee,.098,pn,LIMB.thigh,out);orb(P,...knee,.063,.066,.064,pn,out);seg(P,knee,foot,.072,pn,LIMB.calf,out);
     out(GEO.soft,T(P,foot[0],foot[1]-.02,foot[2]+.045,0,d*.08,0,.066,.062,.135),so);
     out(GEO.box,T(P,foot[0],foot[1]-.077,foot[2]+.045,0,d*.08,0,.07,.014,.14),gloss('#17140f',{spec:.1}));}
   orb(P,0,.92,0,.158,.1,.115,pn,out);
   out(GEO.cyl,T(P,0,.95,0,0,0,0,.153,.045,.112),M_('leather','#2a1a10',{ts:6}));
   block(P,0,.972,.112,.024,.018,.006,steel('#c8b060'),0,0,0,out);
-  out(o.coat?COAT:TORSO,T(P,0,.94,0,0,0,0,1,1+br,.66),sh);
+  out(o.coat?COAT:TORSO,T(P,0,.94,0,0,0,0,o.female?.9:1,1+br,.66),sh);if(o.female)for(const d of[-1,1])orb(P,d*.07,1.31,.085,.075,.065,.06,sh,out);else for(const d of[-1,1])orb(P,d*.08,1.34,.08,.1,.08,.055,sh,out);
   for(const d of[-1,1])orb(P,d*.185,1.44,0,.083,.08,.078,sh,out);
   if(o.coat){for(const d of[-1,1])block(P,d*.045,1.38,.128,.028,.12,.01,o.coat,-.15,0,d*.35,out);for(let i=0;i<4;i++)orb(P,.012,1.28-i*.11,.122,.012,.012,.008,gloss('#333'),out);block(P,.11,1.34,.135,.035,.04,.008,o.coat,0,0,0,out);}
   else for(const d of[-1,1])block(P,d*.05,1.53,.085,.05,.014,.032,sh,.5,d*.4,d*-.45,out);
@@ -78,7 +84,7 @@ function human(base,o,pose={},out=draw){
       block(P,...ha,.052,.058,.045,dk,0,0,0,out);const dir=norm(sub(ha,el));
       for(let i=-1.5;i<2;i++){const r=[ha[0]+i*.025,ha[1]+dir[1]*.04,ha[2]+dir[2]*.04];seg(P,r,[r[0]+dir[0]*.11+i*.008,r[1]+dir[1]*.11,r[2]+dir[2]*.11+.02],.013,st,GEO.taper,out);}
     }else{
-      seg(P,sho,el,.068,sh,GEO.taper,out);orb(P,...el,.047,.047,.047,sh,out);seg(P,el,ha,.047,sh,GEO.taper,out);
+      seg(P,sho,el,.07,sh,LIMB.upper,out);orb(P,...el,.048,.048,.048,sh,out);seg(P,el,ha,.056,sh,LIMB.fore,out);
       orb(P,ha[0],ha[1]-.035,ha[2],.035,.055,.042,sk,out);
       for(let i=-1;i<2;i++)seg(P,[ha[0],ha[1]-.06,ha[2]+i*.024],[ha[0]-d*.012,ha[1]-.125,ha[2]+i*.028+.012],.012,sk,GEO.taper,out);
       seg(P,[ha[0]-d*.02,ha[1]-.02,ha[2]+.025],[ha[0]-d*.035,ha[1]-.07,ha[2]+.065],.014,sk,GEO.taper,out);
@@ -95,6 +101,10 @@ function human(base,o,pose={},out=draw){
   else{orb(H,0,.063,-.018,.114,.092,.118,hr,out);orb(H,0,.005,-.052,.106,.105,.078,hr,out);
     for(let i=0;i<9;i++)orb(H,(i-4)*.022,.108-Math.abs(i-4)*.008,.058,.022,.022,.03,hr,out);}
   if(o.beard)beard(H,o.beard,hr,out);
+  if(o.female){orb(H,0,-.06,-.075,.115,.17,.07,hr,out);for(const d of[-1,1]){seg(H,[d*.095,.05,-.01],[d*.12,-.2,.01],.042,hr,GEO.taper,out);orb(H,d*.04,.04,.1,.025,.004,.01,gloss('#140c08'),out);}seg(H,[0,.02,-.12],[0,-.3,-.14],.07,hr,GEO.taper,out);}
+  for(const d of[-1,1]){orb(H,d*.072,-.02,.07,.028,.024,.026,sk,out);orb(H,d*.012,-.028,.122,.008,.006,.007,gloss('#5a3228'),out);}
+  orb(H,0,-.092,.07,.035,.026,.032,sk,out);
+  if(!o.bald)out(HAIR,H,hr);
   if(o.specs){for(const d of[-1,1])for(const[x,y,w2,h2]of[[0,.02,.028,.0035],[0,-.02,.028,.0035],[.028,0,.0035,.022],[-.028,0,.0035,.022]])block(H,d*.04+x,.022+y,.117,w2,h2,.003,steel('#222'),0,0,0,out);block(H,0,.03,.12,.012,.003,.003,steel('#222'),0,0,0,out);}
   if(o.scar){const red=gloss('#a3403a',{spec:.3});seg(H,[.066,.085,.092],[.052,.042,.108],.006,red,GEO.cyl,out);seg(H,[.052,.0,.11],[.026,-.045,.112],.006,red,GEO.cyl,out);for(let i=0;i<3;i++)block(H,.04-i*.008,-.006-i*.014,.112,.012,.0022,.004,red,0,0,.6,out);}
   if(o.glasses){const l=gloss('#08080a',{spec:2.5});for(const d of[-1,1]){out(GEO.soft,T(H,d*.043,.022,.116,0,d*.18,0,.036,.023,.007),l);block(H,d*.092,.028,.06,.004,.005,.06,steel('#222'),0,d*.25,0,out);}block(H,0,.032,.122,.014,.004,.004,steel('#222'),0,0,0,out);}
@@ -120,26 +130,32 @@ function werewolf(base,p={},scale=1){
   const w=p.walk||0,a=p.amp||0,t=p.t||0,atk=p.attack||0,how=p.howl||0,br=Math.sin(t*3)*.015;
   let B=T(base,0,0,0,0,0,0,scale);if(p.fall)B=T(B,0,.25*p.fall,0,0,0,1.45*p.fall);
   B=T(B,0,Math.abs(Math.sin(w))*.1*a,0);
-  for(const d of[-1,1]){const s=Math.sin(w)*d*a,l=Math.max(0,Math.cos(w)*d)*a,hip=[d*.18,1.02,-.06],kn=[d*.26,.68+l*.1,.2+s*.3],hk=[d*.24,.3+l*.2,-.16+s*.45],ft=[d*.25,.07+l*.24,.08+s*.55];
+  const g=p.gallop||0,bound=Math.sin(w);if(g)B=T(B,0,Math.max(0,Math.cos(w))*.22-.16,0);
+  for(const d of[-1,1]){const s=g?-bound+d*.12:Math.sin(w)*d*a,l=g?Math.max(0,-Math.cos(w)):Math.max(0,Math.cos(w)*d)*a,hip=[d*.18,1.02,-.06-g*.25],kn=[d*.26,.68+l*.1,.2+s*(g?.55:.3)-g*.25],hk=[d*.24,.3+l*.2,-.16+s*(g?.8:.45)-g*.3],ft=[d*.25,.07+l*.24,.08+s*(g?1:.55)-g*.3];
     seg(B,hip,kn,.165,FUR);const q=[0,1,2].map(i=>hip[i]+(kn[i]-hip[i])*.78);
     seg(B,[hip[0],hip[1]+.04,hip[2]],q,.205,SHORTS,GEO.taper);for(const k of[-.028,.028])seg(B,[hip[0]+d*.205,hip[1],hip[2]+k],[q[0]+d*.15,q[1],q[2]+k],.012,STRIPE,GEO.cyl);
-    if(d>0){const e=[hip[0]+(q[0]-hip[0])*.62,hip[1]+(q[1]-hip[1])*.62,hip[2]+(q[2]-hip[2])*.62+.172];orb(B,...e,.045,.045,.012,STRIPE);orb(B,e[0]+.022,e[1]+.012,e[2]+.006,.036,.036,.01,SHORTS);}orb(B,...kn,.11,.11,.11,FUR);seg(B,kn,hk,.11,FUR);orb(B,...hk,.072,.072,.072,FUR2);seg(B,hk,ft,.075,FUR2);
+    if(d>0){const e=[hip[0]+(q[0]-hip[0])*.62,hip[1]+(q[1]-hip[1])*.62,hip[2]+(q[2]-hip[2])*.62+.172];orb(B,...e,.045,.045,.012,STRIPE);orb(B,e[0]+.022,e[1]+.012,e[2]+.006,.036,.036,.01,SHORTS);}orb(B,...kn,.11,.11,.11,FUR);seg(B,kn,hk,.13,FUR,LIMB.calf);seg(B,kn,hk,.1,FUR2,SHAG);orb(B,...hk,.072,.072,.072,FUR2);seg(B,hk,ft,.075,FUR2);
     orb(B,ft[0],ft[1],ft[2]+.07,.095,.062,.15,FUR2);for(let i=-1;i<2;i++)seg(B,[ft[0]+i*.05,ft[1],ft[2]+.18],[ft[0]+i*.065,.0+l*.2,ft[2]+.3],.02,CLAW,GEO.cone);}
   orb(B,0,1.03,-.05,.3,.21,.24,SHORTS);out2(GEO.cyl,T(B,0,1.17,-.05,0,0,0,.265,.055,.215),WAIST);for(const d of[-1,1])seg(B,[d*.03,1.19,.17],[d*.07,1.02,.21],.01,STRIPE,GEO.cyl);
-  const S=T(B,0,1.02,-.04,.42-how*.55+a*.22+atk*.12);
+  const lean=g?1.28+bound*.16:.42-how*.55+a*.22+atk*.12,S=T(B,0,1.02,-.04-g*.25,lean);
+  /* world offset (down, forward) expressed in the leaning torso's frame */
+  const rel=(o,x,dy,dz)=>[x,o[1]+dy*Math.cos(lean)+dz*Math.sin(lean),o[2]-dy*Math.sin(lean)+dz*Math.cos(lean)];
   seg(S,[0,0,0],[0,.42,.04],.17,FUR,GEO.cyl);orb(S,0,.55,.05,.34+br,.35,.27+br,FUR);clump(CHEST,T(S,0,.55,.05));
   for(const d of[-1,1]){orb(S,d*.14,.62,.24,.15,.13,.1,BELLY);orb(S,d*.34,.7,.03,.17,.16,.16,FUR);}
   for(let i=0;i<3;i++)for(const d of[-1,1])orb(S,d*.065,.36-i*.11,.17-i*.012,.07,.058,.055,BELLY);
   for(const d of[-1,1]){const s=-Math.sin(w)*d*a,sho=[d*.4,.7,.03];let el=[d*.6,.32,-.04+s*.35],ha=[d*.63,-.07,.16+s*.6];
     if(atk&&d<0){const up=Math.min(1,atk/.65),hit=Math.max(0,(atk-.65)/.35);el=[d*(.66-hit*.2),.32+up*.62-hit*.45,.02+hit*.45];ha=[d*(.66-hit*.55),-.07+up*1.3-hit*1.05,.16+hit*.85];}
+    if(g){const reach=bound+d*.12,lift=Math.max(0,Math.cos(w))*.35;el=rel(sho,d*.48,-.42+lift*.4,.05+reach*.35);ha=rel(sho,d*.46,-.92+lift,.2+reach*.75);}
     if(how){el=[d*.72,.42,.08];ha=[d*.95,.16,.3];}
-    seg(S,sho,el,.135,FUR);orb(S,...el,.09,.09,.09,FUR);seg(S,el,ha,.105,FUR2,GEO.cyl);orb(S,...ha,.095,.085,.095,FUR2);
+    seg(S,sho,el,.165,FUR,LIMB.upper);seg(S,sho,el,.15,FUR2,SHAG);orb(S,...sho,.17,.15,.16,FUR);orb(S,...el,.085,.085,.085,FUR2);seg(S,el,ha,.14,FUR2,LIMB.fore);seg(S,el,ha,.11,FUR,SHAG);orb(S,...ha,.095,.085,.095,FUR2);
     for(let i=0;i<4;i++){const x=ha[0]+(i-1.5)*.048,m=[x+(i-1.5)*.015,ha[1]-.13,ha[2]+.07];seg(S,[x,ha[1]-.03,ha[2]+.02],m,.027,FUR2);seg(S,m,[m[0],m[1]-.1,m[2]+.07],.018,CLAW,GEO.cone);}}
   seg(S,[0,.72,.08],[0,.95,.26],.17,FUR);clump(MANE,T(S,0,.82,.12,.4));
-  const H=T(S,0,1.02,.33,-.38-how*.6+atk*.1);
+  for(let i=0;i<9;i++)seg(S,[0,.12+i*.095,-.24-Math.sin(i*.4)*.08],[0,.14+i*.095-.1,-.46-Math.sin(i*.4)*.1],.045,FUR2,GEO.cone);
+  for(const d of[-1,1])orb(S,d*.19,.82,-.05,.2,.19,.19,FUR2);
+  const H=T(S,0,1.02,.33,g?-1.05:-.38-how*.6+atk*.1);
   orb(H,0,0,0,.16,.145,.17,FUR);orb(H,0,.06,.09,.14,.055,.09,FUR2);
   const J=(p.jaw!==undefined?p.jaw:.28+Math.sin(t*4)*.06)+atk*.3+how*.25;
-  seg(H,[0,-.005,.08],[0,-.025,.39],.105,FUR);orb(H,0,-.022,.38,.072,.058,.055,FUR2);orb(H,0,.002,.425,.042,.033,.03,NOSE);
+  seg(H,[0,-.005,.08],[0,-.025,.42],.11,FUR);for(let i=0;i<3;i++)orb(H,0,.055-i*.014,.2+i*.065,.062-i*.008,.018,.02,FUR2);for(const d of[-1,1]){orb(H,d*.11,-.04,.05,.08,.09,.1,FUR);seg(H,[d*.055,-.1,.3],[d*.06,-.23-Math.sin(t*5+d)*.02,.31],.004,M_('flat','#cfe0e8',{a:.5,spec:3}),GEO.cyl);}orb(H,0,-.022,.38,.072,.058,.055,FUR2);orb(H,0,.002,.425,.042,.033,.03,NOSE);
   const Jw=T(H,0,-.08,.04,J);seg(Jw,[0,-.015,.02],[0,-.015,.3],.075,FUR2);orb(Jw,0,.022,.17,.05,.014,.13,FLESH);
   orb(H,0,-.07,.2,.058,.018,.14,FLESH);
   for(const d of[-1,1]){for(let i=0;i<5;i++){const z=.17+i*.045,x=d*(.062-i*.006),big=i===3?1.9:1;seg(H,[x,-.066,z],[x,-.066-.035*big,z+.005],.011,CLAW,GEO.cone);seg(Jw,[x*.85,.018,z-.06],[x*.85,.018+.03*big,z-.055],.01,CLAW,GEO.cone);}
