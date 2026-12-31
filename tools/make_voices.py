@@ -6,9 +6,9 @@ BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US"
 # character: (piper voice, pitch factor, tempo, extra ffmpeg filter)
 CAST = {
     "doc":     ("norman",   0.90, 0.92, "vibrato=f=5.5:d=0.12,lowpass=f=6500"),   # old man
-    "george":  ("joe",      1.42, 1.02, "highpass=f=150"),                        # boy
+    "george":  ("joe",      1.20, 1.02, "rubberband=pitch=1.42:formant=preserved,highpass=f=150"),  # boy
     "lena":    ("ljspeech", 1.10, 1.02, ""),                                      # girl
-    "soldier": ("john",     0.90, 1.08, "highpass=f=120,lowpass=f=4200"),         # man on a radio
+    "soldier": ("john",     1.00, 1.08, "highpass=f=120,lowpass=f=4200"),         # man on a radio
     "npcm":    ("john",     1.00, 1.00, ""),
     "npcf":    ("ljspeech", 0.96, 0.97, ""),
 }
