@@ -19,7 +19,7 @@ Dr Papasavvas, a scientist with a metal right arm, has made a werewolf and given
 - Mission 2: talk to neighbours, fight mini werewolves, put out fires, repair a crane and follow the scientist north
 - George and Lena fight beside you the whole game
 - A finale with a three-headed dragon (to be continued)
-- Character voices: text-to-speech, replaceable with recordings (see `voices/README.md`)
+- Character voices: an old man, a boy, a girl and soldiers (synthetic)
 
 ## Controls
 
@@ -40,3 +40,11 @@ Dr Papasavvas, a scientist with a metal right arm, has made a werewolf and given
 https://georgevasiliou14-svg.github.io/full-moon-protocol/ (after GitHub Pages is turned on under Settings, then Pages: deploy from the `main` branch, `/ (root)`).
 
 The game needs a browser with WebGL.
+
+## Settings and Moon Cards
+
+The ⚙ button (top right) has **Leave** and **Moon Cards**: play a bot, two players on one device, or a friend online by swapping two codes (a direct connection; some mobile networks block it).
+
+## Voices
+
+Every spoken line is a synthetic voice made with [Piper](https://github.com/OHF-Voice/piper1-gpl) from public voice models (`tools/make_voices.py`). No real person's voice is copied.

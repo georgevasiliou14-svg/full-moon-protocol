@@ -27,16 +27,17 @@ function program(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_S
   const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const name=gl.getActiveUniform(p,i).name.replace('[0]','');u[name]=gl.getUniformLocation(p,name);}return{p,u};}
 const MAIN=program(`
 attribute vec3 aP,aN;uniform mat4 uM,uVP,uL;uniform mat3 uNM;uniform vec3 uS;
-varying vec3 vW,vN,vO,vON;varying vec4 vL;
-void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=uNM*aN;vO=aP*uS;vON=aN;vL=uL*w;gl_Position=uVP*w;}`,`
+varying vec3 vW,vN,vO,vON;varying vec4 vL;varying vec2 vP;
+void main(){vP=aP.xy;vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=uNM*aN;vO=aP*uS;vON=aN;vL=uL*w;gl_Position=uVP*w;}`,`
 #extension GL_OES_standard_derivatives : enable
 precision highp float;
 varying vec3 vW,vN,vO,vON;varying vec4 vL;
-uniform sampler2D uT,uSh;uniform vec3 uC,uEye,uSun,uSunC,uSky,uGnd,uFog,uFD;
+uniform sampler2D uT,uSh;uniform float uScr;varying vec2 vP;uniform vec3 uC,uEye,uSun,uSunC,uSky,uGnd,uFog,uFD;
 uniform float uTS,uSpec,uBump,uEmit,uA,uFogD,uFlash,uShOn;
 uniform vec3 uPP[6],uPC[6];
 float depth(vec2 p){return dot(texture2D(uSh,p),vec4(1.,1./255.,1./65025.,1./16581375.));}
 void main(){
+  if(uScr>.5){vec3 s=texture2D(uT,vP*.5+.5).rgb;float g=dot(s,vec3(.3,.59,.11));s=mix(s,vec3(g)*vec3(.85,1.05,.9),.3)*(.9+.1*sin(vW.y*420.));gl_FragColor=vec4(s*1.15,1.);return;}
   vec3 w=pow(abs(normalize(vON)),vec3(4.));w/=w.x+w.y+w.z;
   vec3 tx=texture2D(uT,vO.zy*uTS).rgb*w.x+texture2D(uT,vO.xz*uTS).rgb*w.y+texture2D(uT,vO.xy*uTS).rgb*w.z;
   vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
@@ -97,7 +98,7 @@ function rbox(e){const src=ball(24,16),out=[];const pw=(v,k)=>Math.sign(v)*Math.
     out.push(pw(cx,e)*pw(ce,e),pw(y,e),pw(cz,e)*pw(ce,e));const n=norm([pw(cx,2-e)*pw(ce,2-e),pw(y,2-e),pw(cz,2-e)*pw(ce,2-e)]);out.push(...n);}
   return out;}
 const GEO={
-  ball:mesh(ball(22,15)),box:mesh(rbox(.18)),soft:mesh(rbox(.55)),
+  ball:mesh(ball(22,15)),box:mesh(rbox(.18)),soft:mesh(rbox(.55)),slab:mesh(rbox(.015)),
   cyl:mesh(lathe([[0,0],[1,0],[1,0],[1,1],[1,1],[0,1]],16)),
   taper:mesh(lathe([[0,0],[1,0],[1,0],[.68,1],[.68,1],[0,1]],14)),
   cone:mesh(lathe([[0,0],[1,0],[1,0],[0,1]],8))
@@ -132,6 +133,7 @@ const IMG={
   ground:paint((i,j,n,c,a)=>{const v=50+n*150+(c>.7?60:0);return a>.55?[v*.7,v*.85,v*.45]:[v*.9,v*.75,v*.55];}),
   bark:paint((i,j,n,c,a)=>{const v=60+Math.abs(Math.sin(i*.19+a*7+n*5))*90+c*60;return[v,v*.8,v*.62];}),
   fur:canvas(256,x=>{x.fillStyle='#999';x.fillRect(0,0,256,256);for(let i=0;i<5200;i++){const v=rnd(40,245)|0,px=rnd(0,256),py=rnd(0,256);x.strokeStyle=`rgb(${v},${v},${v})`;x.lineWidth=rnd(.6,1.8);x.beginPath();x.moveTo(px,py);x.lineTo(px+rnd(-4,4),py+rnd(8,24));x.stroke();}}),
+  strand:canvas(256,x=>{x.fillStyle='#b4b4b4';x.fillRect(0,0,256,256);for(let i=0;i<2600;i++){const v=rnd(120,232)|0,px=rnd(0,256),py=rnd(0,256);x.strokeStyle=`rgb(${v},${v},${v})`;x.lineWidth=rnd(1.2,2.6);x.beginPath();x.moveTo(px,py);x.lineTo(px+rnd(-3,3),py+rnd(16,40));x.stroke();}}),
   cloth:paint((i,j,n,c)=>grey(170+n*50+((i+j)%4<2?22:0)+c*18),128),
   denim:paint((i,j,n,c)=>grey(150+n*60+((i*2+j)%6<2?35:0)+c*30),128),
   plaid:paint((i,j,n)=>{const a=(i%64<24),b=(j%64<24),v=a&&b?90:a||b?160:240;return grey(i%64===44||j%64===44?255:v*(.9+n*.2));},128),
@@ -142,6 +144,10 @@ const IMG={
 };
 const ANISO=gl.getExtension('EXT_texture_filter_anisotropic');
 const TEXS={};for(const k in IMG){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,IMG[k]);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);if(ANISO)gl.texParameterf(gl.TEXTURE_2D,ANISO.TEXTURE_MAX_ANISOTROPY_EXT,4);TEXS[k]=t;}
+/* a monitor picture: capture() copies whatever was just rendered */
+TEXS.screen=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,TEXS.screen);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+function capture(){gl.bindTexture(gl.TEXTURE_2D,TEXS.screen);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);lastTex=null;}
 document.documentElement.style.setProperty('--stone',`url(${canvas(256,x=>{x.drawImage(IMG.stone,0,0);x.fillStyle='rgba(30,28,24,.55)';x.fillRect(0,0,256,256);}).toDataURL()})`);
 
 const MATS=new Map();
@@ -151,7 +157,7 @@ function M_(tex,hex,o={}){const key=tex+hex+JSON.stringify(o);let m=MATS.get(key
 /* ---------- frame rendering ---------- */
 let LIST=[],VLIST=[];
 const draw=(geo,M,mat)=>LIST.push([geo,M,mat]);
-function resize(size){const k=Math.min(devicePixelRatio||1,1600/Math.max(innerWidth,1));const w=size?size:innerWidth*k|0,h=size?size:innerHeight*k|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}}
+function resize(size){const k=Math.min(devicePixelRatio||1,1600/Math.max(innerWidth,1));const w=size?(size[0]||size):innerWidth*k|0,h=size?(size[1]||size):innerHeight*k|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}}
 function attribs(m,normals){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(0);
   if(normals){gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(1);}else gl.disableVertexAttribArray(1);}
 const quad=mesh([-1,-1,0,0,0,1, 1,-1,0,0,0,1, 1,1,0,0,0,1, -1,-1,0,0,0,1, 1,1,0,0,0,1, -1,1,0,0,0,1]);
@@ -161,7 +167,7 @@ function item([geo,M,m]){const u=MAIN.u;
   gl.uniformMatrix4fv(u.uM,false,M);gl.uniformMatrix3fv(u.uNM,false,[...cross(y,z),...cross(z,x),...cross(x,y)]);
   gl.uniform3f(u.uS,Math.hypot(...x),Math.hypot(...y),Math.hypot(...z));
   if(lastTex!==m.tex){gl.bindTexture(gl.TEXTURE_2D,TEXS[m.tex]);lastTex=m.tex;}
-  gl.uniform3fv(u.uC,m.c);gl.uniform1f(u.uTS,m.ts);gl.uniform1f(u.uSpec,m.spec);gl.uniform1f(u.uBump,m.bump);gl.uniform1f(u.uEmit,m.emit);gl.uniform1f(u.uA,m.a);
+  gl.uniform1f(u.uScr,m.tex==='screen'?1:0);gl.uniform3fv(u.uC,m.c);gl.uniform1f(u.uTS,m.ts);gl.uniform1f(u.uSpec,m.spec);gl.uniform1f(u.uBump,m.bump);gl.uniform1f(u.uEmit,m.emit);gl.uniform1f(u.uA,m.a);
   attribs(geo,true);gl.drawArrays(gl.TRIANGLES,0,geo.n);}
 /* env: {sun, sunC, sky, gnd, fog, fogD, top, hor, outdoor}; lights: [[pos,color],...] */
 function render(eye,target,env,lights,flash,fov=1.15,size=0){

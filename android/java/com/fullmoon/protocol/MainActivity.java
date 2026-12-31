@@ -2,7 +2,10 @@ package com.fullmoon.protocol;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.speech.tts.TextToSpeech;
+import android.content.Intent;
+import android.content.res.AssetFileDescriptor;
+import android.media.MediaPlayer;
+import java.util.HashMap;
 import android.webkit.JavascriptInterface;
 import android.view.View;
 import android.view.WindowManager;
@@ -12,17 +15,48 @@ import android.webkit.WebView;
 /** Full-screen wrapper that runs the bundled game offline. */
 public class MainActivity extends Activity {
     private WebView web;
-    private TextToSpeech tts;
+    private final HashMap<String, MediaPlayer> players = new HashMap<>();
 
-    /** Lets the bundled game speak, because WebView has no speech synthesis. */
-    public class Voice {
+    private void stop(String channel) {
+        MediaPlayer p = players.remove(channel);
+        if (p != null) p.release();
+    }
+
+    private void hushAll() {
+        for (MediaPlayer p : players.values()) p.release();
+        players.clear();
+    }
+
+    /** What the bundled game asks the app to do: voices, sharing a game code, leaving. */
+    public class Bridge {
         @JavascriptInterface
-        public void say(String text, float pitch, float rate) {
-            if (tts == null) return;
-            tts.setPitch(pitch);
-            tts.setSpeechRate(rate);
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "game");
+        public void play(final String key, final String channel) {
+            runOnUiThread(() -> {
+                stop(channel);
+                if (!key.matches("[a-z0-9-]+")) return;
+                try (AssetFileDescriptor f = getAssets().openFd("voices/" + key + ".mp3")) {
+                    MediaPlayer p = new MediaPlayer();
+                    p.setDataSource(f.getFileDescriptor(), f.getStartOffset(), f.getLength());
+                    p.prepare();
+                    p.start();
+                    players.put(channel, p);
+                } catch (Exception e) {
+                    // a missing line stays silent
+                }
+            });
         }
+
+        @JavascriptInterface
+        public void hush() { runOnUiThread(MainActivity.this::hushAll); }
+
+        @JavascriptInterface
+        public void share(String text) {
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+            startActivity(Intent.createChooser(send, "Send game code"));
+        }
+
+        @JavascriptInterface
+        public void exit() { runOnUiThread(MainActivity.this::finish); }
     }
 
     @Override
@@ -35,8 +69,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        tts = new TextToSpeech(this, status -> { });
-        web.addJavascriptInterface(new Voice(), "Android");
+        web.addJavascriptInterface(new Bridge(), "Android");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -50,7 +83,7 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
-    @Override protected void onDestroy() { if (tts != null) tts.shutdown(); super.onDestroy(); }
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onDestroy() { hushAll(); super.onDestroy(); }
+    @Override protected void onPause() { super.onPause(); hushAll(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
 }

@@ -23,12 +23,12 @@ const ITEMS={
 const nameOf=id=>(GUNS[id]||ITEMS[id]).name;
 
 /* ---------- saved character ---------- */
-const hero={name:'',skin:'Tan',hair:'Brown',beard:'Full',shirt:'Red flannel',pants:'Blue jeans',shoes:'Brown boots',acc:{}};
+const hero={name:'',skin:'Tan',hair:'Brown',style:'Short',beard:'Full',shirt:'Red flannel',pants:'Blue jeans',shoes:'Brown boots',acc:{}};
 try{Object.assign(hero,JSON.parse(localStorage.getItem('fmp-hero'))||{});}catch(e){}
 
 /* ---------- world building ---------- */
 function world(env){return{env,b:baker(),parts:[],boxes:[],circles:[],lights:[],
-  wall(x0,z0,x1,z1,h,mat){this.b.add(GEO.box,T(I,(x0+x1)/2,h/2,(z0+z1)/2,0,0,0,(x1-x0)/2,h/2,(z1-z0)/2),mat);this.boxes.push([x0,z0,x1,z1]);},
+  wall(x0,z0,x1,z1,h,mat,geo=GEO.box){this.b.add(geo,T(I,(x0+x1)/2,h/2,(z0+z1)/2,0,0,0,(x1-x0)/2,h/2,(z1-z0)/2),mat);this.boxes.push([x0,z0,x1,z1]);},
   add(g,M,m){this.b.add(g,M,m);},done(){this.parts=this.b.done();return this;}};}
 function scatter(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647;}
 
@@ -63,21 +63,38 @@ function basement(){
   W.add(GEO.box,T(I,0,-.5,0,0,0,0,7,.5,6),M_('plank','#6a5240',{ts:.5,bump:.02}));
   W.add(GEO.box,T(I,0,3.4,0,0,0,0,7,.2,6),M_('plank','#3a2c20',{ts:.6}));
   for(const z of[-3.5,-.5,2.5])W.add(GEO.box,T(I,0,3.12,z,0,0,0,7,.1,.12),wood);
-  for(const[x0,x1,y0,y1]of[[-7,-.96,0,3.4],[.96,7,0,3.4],[-.96,.96,2.56,3.4]])W.add(GEO.box,T(I,(x0+x1)/2,(y0+y1)/2,-6,0,0,0,(x1-x0)/2,(y1-y0)/2,.4),stone);W.boxes.push([-7,-6.4,7,-5.6]);
-  W.add(GEO.box,T(I,0,1.3,-6.75,0,0,0,1.3,1.35,.04),M_('flat','#1c2c50',{emit:.5}));
-  for(const[x,h,s2]of[[-.6,1.7,.3],[.1,2.2,.38],[.75,1.5,.28]])W.add(GEO.cone,T(I,x,.1,-6.66,0,0,0,s2,h,.03),M_('flat','#04080a'));W.wall(-7,5.6,7,6.4,3.4,stone);W.wall(-7.4,-6,-6.6,6,3.4,stone);W.wall(6.6,-6,7.4,6,3.4,stone);
+  for(const[x0,x1,y0,y1]of[[-7,-.96,0,3.4],[.96,7,0,3.4],[-.96,.96,2.56,3.4]])W.add(GEO.slab,T(I,(x0+x1)/2,(y0+y1)/2,-6,0,0,0,(x1-x0)/2,(y1-y0)/2,.4),stone);W.boxes.push([-7,-6.4,7,-5.6]);
+  outdoors(W);
+  W.wall(-7,5.6,7,6.4,3.4,stone);W.wall(-7.4,-6,-6.6,6,3.4,stone);W.wall(6.6,-6,7.4,6,3.4,stone);
   const table=(x0,z0,x1,z1)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2,w=(x1-x0)/2,d=(z1-z0)/2;W.add(GEO.box,T(I,cx,.82,cz,0,0,0,w,.05,d),wood);for(const a of[-1,1])for(const b of[-1,1])W.add(GEO.box,T(I,cx+a*(w-.1),.39,cz+b*(d-.1),0,0,0,.06,.39,.06),iron);W.boxes.push([x0,z0,x1,z1]);};
   table(-6.6,-4.6,-5.6,3.6);table(5.6,-4.6,6.6,3.6);table(-1.6,-.6,1.6,.6);
   for(let i=0;i<8;i++){const x=i<4?-6.56:6.56,z=-3.9+(i%4)*2.2;W.add(GEO.box,T(I,x,1.75,z,0,0,0,.03,.5,.85),wood);for(const k of[-.4,.4])W.add(GEO.cyl,T(I,x,1.72,z+k,0,0,i<4?-Math.PI/2:Math.PI/2,.02,.12,.02),iron);}
   for(const[x,z]of[[-5,4.6],[-4,4.9],[4.6,4.7],[5.5,4.2]]){W.add(GEO.cyl,T(I,x,0,z,0,0,0,.45,1.05,.45),M_('plank','#7a5434',{ts:2}));for(const y of[.15,.85])W.add(GEO.cyl,T(I,x,y,z,0,0,0,.465,.05,.465),iron);W.circles.push([x,z,.48]);}
-  for(const s of[-1,1])W.add(GEO.box,T(I,s*1.06,1.3,-5.55,0,0,0,.1,1.3,.1),stone);
-  W.add(GEO.box,T(I,0,2.66,-5.55,0,0,0,1.16,.1,.1),glow('#48d860'));
+  for(const s of[-1,1])W.add(GEO.slab,T(I,s*1.06,1.3,-5.55,0,0,0,.11,1.3,.11),M_('plank','#6a4228',{ts:1.6,bump:.03}));
+  W.add(GEO.slab,T(I,0,2.66,-5.55,0,0,0,1.18,.11,.12),M_('plank','#6a4228',{ts:1.6,bump:.03}));
+  for(const x of[-1,-.5,0,.5,1])W.add(GEO.ball,T(I,x,2.66,-5.43,0,0,0,.028,.028,.02),iron);
   for(const[x,z]of[[-3.5,-1],[3.5,-1],[0,3],[0,-3.6]]){W.add(GEO.cyl,T(I,x,2.9,z,0,0,0,.012,.3,.012),iron);orb(I,x,2.84,z,.09,.11,.09,glow('#ffcf88'),(g,M,m)=>W.add(g,M,m));W.add(GEO.cone,T(I,x,2.9,z,0,0,0,.24,.14,.24),iron);W.lights.push([[x,2.6,z],[2.6,1.9,1.1]]);}
   return _basement=W.done();
 }
-function door(open){const D=T(I,-.95,0,-5.57,0,open),iron=M_('metal','#55524c',{ts:2,spec:.6});
-  draw(GEO.box,T(D,.95,1.25,0,0,0,0,.95,1.25,.06),M_('plank','#8a5a34',{ts:1.4,bump:.02}));for(const y of[.5,1.9])draw(GEO.box,T(D,.95,y,.09,0,0,0,.95,.07,.03),iron);
+function door(open){const D=T(I,-.96,0,-5.57,0,open),iron=M_('metal','#55524c',{ts:2,spec:.6}),wood=M_('plank','#8a5a34',{ts:1.4,bump:.02});
+  draw(GEO.slab,T(D,.96,1.28,0,0,0,0,.96,1.28,.06),wood);
+  for(const y of[.5,1.9]){draw(GEO.slab,T(D,.96,y,.08,0,0,0,.96,.07,.025),iron);for(let i=0;i<5;i++)orb(D,.2+i*.38,y,.11,.022,.022,.015,steel('#8a867c'));}
   orb(D,1.6,1.15,.11,.07,.07,.07,steel('#c9a23c'));}
+/* the night seen through the open door: a path, trees and the moon */
+function outdoors(W){
+  const add=(g,M,m)=>W.add(g,M,m),night=M_('flat','#0c1630',{emit:.55,spec:0}),R=scatter(311),r=(a,b)=>a+R()*(b-a);
+  add(GEO.slab,T(I,0,-.5,-11,0,0,0,9,.49,4.7),M_('ground','#66704a',{ts:.5,bump:.06}));
+  add(GEO.slab,T(I,0,.002,-10,0,0,0,.8,.005,3.6),M_('stone','#77736a',{ts:1.2,bump:.04}));
+  add(GEO.slab,T(I,0,3,-15.6,0,0,0,11,5,.1),night);
+  for(const[x,y]of Array.from({length:70},()=>[r(-7,7),r(1.6,5.5)]))add(GEO.ball,T(I,x,y,-15.45,0,0,0,.018,.018,.01),glow('#c8d4ff'));
+  add(GEO.ball,T(I,1.3,3,-15.3,0,0,0,.42,.42,.05),M_('stone','#f4f0da',{ts:1.4,emit:1.5}));
+  const bark=M_('bark','#5a4636',{ts:1,bump:.08}),leaf=M_('fur','#1c3a28',{ts:1,bump:.12,emit:.25}),leaf2=M_('fur','#142a1e',{ts:1,bump:.12,emit:.2});
+  for(const[x,z]of[[-2.6,-9],[2.9,-10],[-4.2,-12],[4.6,-12.6],[-1.9,-13.6],[2,-14.2],[-6,-10],[6.2,-9.6],[.1,-14.8],[-3.4,-14.6],[5,-14.6]]){
+    const h=r(2.6,4);add(GEO.taper,T(I,x,0,z,0,r(0,6),0,.14,h*.8,.14),bark);
+    for(let k=0;k<6;k++){const q=1-k*.13;add(GEO.cone,T(I,x+r(-.05,.05),.8+k*h*.14,z,0,r(0,6),0,q,.75,q),k%2?leaf:leaf2);}}
+  for(let i=0;i<160;i++)add(GEO.cone,T(I,r(-6,6),0,r(-14,-6.6),r(-.4,.4),r(0,6),r(-.4,.4),.02,r(.08,.22),.008),leaf);
+  W.lights.push([[0,2.6,-8.5],[1.1,1.4,2.4]]);
+}
 function lab(){
   if(_lab)return _lab;
   const W=world({sun:[.3,1,.45],sunC:[.3,.36,.4],sky:[.16,.2,.23],gnd:[.07,.08,.085],fog:[.035,.05,.06],fogD:.025});
@@ -123,7 +140,7 @@ function enter(stage){
     G.pick=[it('ammo',-7,9,.2),it('ammo',9,-2,.2),it('ammo',-4,-16,.2),it('apple',6,14,.2),it('jerky',-11,2,.2),it('bandage',8,-9,.2),it('beans',-15,-2,.2)];
     G.foe={x:.4,z:8,hp:1800,max:1800,speed:4.3,cd:1,atk:0,walk:0,a:Math.PI/2,stuck:0,side:1,howl:1.5,dead:0,dmg:34,swing:1.15,rest:1.7,h:2.6};}
   if(stage==='street')setupStreet();
-  G.l={x:G.g.x-3,z:G.g.z,a:G.g.a};for(const q of allies())Object.assign(q,{hp:100,down:0,cd:1,walk:0,amp:0});G.shoutT=undefined;
+  G.l={x:G.g.x-3,z:G.g.z,a:G.g.a};for(const [i,q] of allies().entries())Object.assign(q,{hp:100,down:0,cd:1,walk:0,amp:0,stuck:0,side:i?-1:1});G.shoutT=undefined;
   G.save=JSON.stringify({inv:G.inv,held:G.held,burger:G.burger});
   show(null);mode='play';ui(true);
 }
@@ -208,7 +225,7 @@ function update(dt){
   collect(dt);
   if(G.stage==='basement'&&p.z<-5&&Math.abs(p.x)<.9){
     if(G.inv.some(s=>GUNS[s.id])){doorScene();}
-    else{p.z=-4.4;brief('Not without a gun','George: "Grab a weapon first. They are on the side tables."',()=>{show(null);mode='play';ui(true);});}
+    else{p.z=-4.4;voiceLine('george','Grab a weapon first. They are on the side tables.');brief('Not without a gun','George: "Grab a weapon first. They are on the side tables."',()=>{show(null);mode='play';ui(true);});}
     return;}
 
   if(G.stage==='street'){updateStreet(dt);if(mode!=='play')return;}
@@ -220,7 +237,8 @@ function update(dt){
     else{
       if(!G.raged&&f.hp<=f.max/2){if(G.seenRage)enrage();else{firing=false;rageScene();return;}}
       if(f.red&&(f.nextRoar-=dt)<=0){f.nextRoar=3.2;SFX.roar();}
-      f.cd-=dt;G.grace=Math.max(0,(G.grace||0)-dt);const dp=Math.hypot(p.x-f.x,p.z-f.z);let t=p,d=dp;for(const q of allies()){const dq=Math.hypot(q.x-f.x,q.z-f.z);if(!(q.down>0)&&dq<dp*.6&&dq<d){t=q;d=dq;}}
+      f.cd-=dt;G.grace=Math.max(0,(G.grace||0)-dt);if((f.pick=(f.pick===undefined?5:f.pick)-dt)<=0){f.pick=rnd(3,5);f.who=(Math.random()*4|0)%3;}
+      let t=[p,G.g,G.l][f.who||0];if(!t||t.down>0)t=p;const d=Math.hypot(t.x-f.x,t.z-f.z);
       if(!f.red)shouting(dt);
       if(f.howl>0){f.howl-=dt;f.a=Math.atan2(p.z-f.z,p.x-f.x);f.amp=0;}
       else{
@@ -294,7 +312,7 @@ const smooth=k=>{k=clamp(k,0,1);return k*k*(3-2*k);};
 const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*smooth(k));
 function intro(){
   audio();loadClip();show(null);ui(false);mode='cine';bits=[];$('cine').classList.remove('hide');
-  cine={t:0,fired:{},draw:drawCine,end:endIntro};startMusic();
+  cine={t:0,fired:{},draw:drawCine,end:endIntro};lightMusic();
 }
 function once(k,when,fn){if(cine.t>=when&&!cine.fired[k]){cine.fired[k]=1;fn();}}
 const LINES=[[0,'Beneath the town, in a lab that is not on any map...'],[4.5,'Dr Papasavvas: "Years of work. One flask. Tonight, evolution obeys me."'],[10.5,'Dr Papasavvas: "Hold still, my beautiful experiment."'],[15,'The serum is changing it...'],[20,''],[23.5,'Dr Papasavvas: "Magnificent. You have ONE mission."'],[27.5,'Dr Papasavvas: "Attack NAME... and their friend George."'],[29.8,'']];
@@ -356,7 +374,7 @@ function drawCine(dt){
   if(t>33.4)endIntro();
 }
 function endIntro(){stopMusic();cine=null;bits=[];$('cine').classList.add('hide');$('fx').style.background='';
-  brief('Mission 1: Gear up',`This is George and his sister Lena's gun basement, ${esc(hero.name)}. Walk up to a weapon on the side tables to take it. Look straight at food and medicine on the middle table to take them. You can carry ${G.slots} items. Leave through the green-lit door when you are ready.`,()=>enter('basement'));}
+  brief('Mission 1: Gear up',`This is George and his sister Lena's gun basement, ${esc(hero.name)}. Walk up to a weapon on the side tables to take it. Look straight at food and medicine on the middle table to take them. You can carry ${G.slots} items. Leave through the wooden door when you are ready.`,()=>enter('basement'));}
 
 /* ---------- pictures for the menus ---------- */
 const THUMBS={},STUDIO={sun:[.4,.7,.6],sunC:[.9,.85,.8],sky:[.55,.55,.6],gnd:[.22,.2,.18],fog:[.13,.12,.11],fogD:0};
@@ -368,9 +386,9 @@ const itemPic=id=>GUNS[id]?thumb('g'+id,()=>{const x={pistol:.07,magnum:.1,smg:.
   :thumb('i'+id,()=>prop(id,T(I,0,0,0,0,.45)),[0,.18,.55],[0,0,0]);
 function heroPic(kind,v){
   const c={...hero,acc:{}};if(kind==='acc')c.acc={[v]:1};else c[kind]=v;
-  const view={beard:[[.22,1.68,.95],[0,1.62,0]],skin:[[.22,1.72,1.05],[0,1.67,0]],hair:[[.5,1.85,1],[0,1.72,0]],shirt:[[.4,1.35,2],[0,1.22,0]],pants:[[.6,.8,2.3],[0,.6,0]],shoes:[[.55,.55,.85],[0,.08,.05]],
+  const view={beard:[[.22,1.68,.95],[0,1.62,0]],skin:[[.22,1.72,1.05],[0,1.67,0]],hair:[[.5,1.85,1],[0,1.72,0]],style:[[.75,1.8,.95],[0,1.7,0]],shirt:[[.4,1.35,2],[0,1.22,0]],pants:[[.6,.8,2.3],[0,.6,0]],shoes:[[.55,.55,.85],[0,.08,.05]],
     scar:[[.2,1.72,.85],[0,1.69,0]],hat:[[.3,1.85,1.5],[0,1.82,0]],glasses:[[.25,1.72,.85],[0,1.69,0]],burger:[[.55,1.75,1.2],[.14,1.57,0]]}[kind==='acc'?v:kind];
-  return thumb([kind,v,hero.skin,hero.hair,hero.beard].join(),()=>human(I,lookOf(c),{t:0}),...view);
+  return thumb([kind,v,hero.skin,hero.hair,hero.beard,hero.style].join(),()=>human(I,lookOf(c),{t:0}),...view);
 }
 
 /* ---------- menus ---------- */
@@ -385,13 +403,12 @@ function creator(){
   mode='creator';G=null;ui(false);$('turn').classList.remove('hide');
   const group=(label,key,list)=>`<h3>${label}</h3><div class="row">${list.map(v=>`<button class="stone ${hero[key]===v?'sel':''}" data-k="${key}" data-v="${v}">${heroPic(key,v)}<small>${v}</small></button>`).join('')}</div>`;
   show(`<h1>Choose your appearance</h1><h3>Your name</h3><input id="nm" maxlength="16" placeholder="Type your name">
-  ${group('Beards','beard',LOOK.beard)}${group('Shirts','shirt',Object.keys(LOOK.shirt))}${group('Pants','pants',Object.keys(LOOK.pants))}${group('Shoes','shoes',Object.keys(LOOK.shoes))}
+  ${group('Hairstyle','style',LOOK.style)}${group('Hair colour','hair',Object.keys(LOOK.hair))}${group('Skin','skin',Object.keys(LOOK.skin))}${group('Beards','beard',LOOK.beard)}${group('Shirts','shirt',Object.keys(LOOK.shirt))}${group('Pants','pants',Object.keys(LOOK.pants))}${group('Shoes','shoes',Object.keys(LOOK.shoes))}
   <h3>Accessories (pick any)</h3><div class="row">${Object.entries(ACC).map(([k,[n,d]])=>`<button class="stone ${hero.acc[k]?'sel':''}" data-acc="${k}">${heroPic('acc',k)}<b>${n}</b><small>${d}</small></button>`).join('')}</div>
-  ${group('Skin','skin',Object.keys(LOOK.skin))}${group('Hair','hair',Object.keys(LOOK.hair))}
   <button class="go stone" id="play">PLAY</button>`,true);
   $('nm').value=hero.name;$('nm').oninput=e=>hero.name=e.target.value;
-  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;hero[k]=b.dataset.v;focusHead=['beard','skin','hair'].includes(k)?1:0;document.querySelectorAll(`[data-k="${k}"]`).forEach(x=>x.classList.toggle('sel',x===b));
-    if(k==='skin'||k==='hair'||k==='beard'){const y=document.querySelector('.panel').scrollTop;creator();document.querySelector('.panel').scrollTop=y;}});
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;hero[k]=b.dataset.v;focusHead=['beard','skin','hair','style'].includes(k)?1:0;document.querySelectorAll(`[data-k="${k}"]`).forEach(x=>x.classList.toggle('sel',x===b));
+    if(['skin','hair','beard','style'].includes(k)){const y=document.querySelector('.panel').scrollTop;creator();document.querySelector('.panel').scrollTop=y;}});
   document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{const k=b.dataset.acc;hero.acc[k]=!hero.acc[k];focusHead=1;b.classList.toggle('sel',hero.acc[k]);});
   on('play',()=>{hero.name=hero.name.trim()||'Hunter';try{localStorage.setItem('fmp-hero',JSON.stringify(hero));}catch(e){}newGame();intro();});
 }
@@ -447,9 +464,10 @@ document.querySelectorAll('#turn button').forEach(b=>b.onclick=()=>{spinA+=+b.da
 $('skip').onclick=()=>cine&&cine.end();
 addEventListener('contextmenu',e=>e.preventDefault());
 
-let last=performance.now();
+let last=performance.now(),paused=false;
 function frame(dt){
-  clock+=dt;
+  if(paused)return;clock+=dt;
+  $('gear').classList.toggle('hide',mode==='cine');
   if(mode==='cine')cine.draw(dt);
   else if(G&&G.world){if(mode==='play')update(dt);if(G&&G.world){bars();drawGame();}}
   else drawCreator(dt);

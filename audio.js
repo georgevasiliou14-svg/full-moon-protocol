@@ -73,4 +73,13 @@ function startMusic(){
     if(loud&&!quiet&&i%16>12)tone(150-(i%16-12)*22,60,.2,.45,'sine',t,{dest:m});}
   for(const t of[10.3,15,21.5,27.6])hiss(5000,1.6,.35,'highpass',t,{dest:m});
 }
+/* the doctor's theme: a light, sneaky music box with plucked bass */
+function lightMusic(length=34){
+  stopMusic();if(!AC)return;const m=AC.createGain();m.gain.value=.5;m.connect(BUS);MUSIC=m;
+  const step=60/104/2,tune=[659,0,784,659,880,0,831,0, 659,0,988,880,784,0,659,0, 587,0,698,587,784,0,740,0, 659,831,988,0,880,0,0,0],low=[110,0,0,0,165,0,0,0,110,0,0,0,165,0,0,0,98,0,0,0,147,0,0,0,82,0,0,0,110,0,0,0];
+  for(let i=0;i*step<length;i++){const t=i*step,n=tune[i%32];
+    if(n){tone(n,n,.55,.11,'sine',t,{dest:m,wet:.7,attack:.005});tone(n*2,n*2,.25,.03,'triangle',t,{dest:m,wet:.7,attack:.005});}
+    if(low[i%32])bass(t,low[i%32],.35,m);
+    if(i%4===2)hiss(7000,.03,.05,'highpass',t,{dest:m});}
+}
 function stopMusic(){if(!MUSIC)return;const m=MUSIC;MUSIC=null;m.gain.setTargetAtTime(0,AC.currentTime,.12);setTimeout(()=>m.disconnect(),700);}

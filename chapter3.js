@@ -4,8 +4,8 @@ const allies=()=>[G.g,G.l].filter(Boolean);
 function updateAlly(q,i,dt){
   const p=G.p;q.cd-=dt;q.shot=Math.max(0,(q.shot||0)-dt);
   if(q.down>0){q.down-=dt;if(q.down<=0)q.hp=60;return;}
-  const a=p.a+(i?-2.3:2.3),goal={x:p.x+Math.cos(a)*1.6,z:p.z+Math.sin(a)*1.6},d=Math.hypot(p.x-q.x,p.z-q.z);
-  const near=Math.hypot(goal.x-q.x,goal.z-q.z)<.7||d<1.2;const went=!near&&chase(q,blocked(goal.x,goal.z,.3)?p:goal,.5,3.4*(d>5?1.9:1.1),dt,.28);
+  const a=p.a+(i?-.62:.62),goal={x:p.x+Math.cos(a)*3,z:p.z+Math.sin(a)*3},d=Math.hypot(p.x-q.x,p.z-q.z);
+  const near=Math.hypot(goal.x-q.x,goal.z-q.z)<.6;const went=!near&&chase(q,blocked(goal.x,goal.z,.3)?p:goal,.5,3.4*(Math.hypot(goal.x-q.x,goal.z-q.z)>2.5?2:1.3),dt,.28);
   q.amp=went?1:0;if(went)q.walk+=dt*9;if(d>14){q.x=p.x;q.z=p.z;}
   if(G.stage==='basement')return;
   let best=null,bd=14;for(const e of targets()){const ed=Math.hypot(e.x-q.x,e.z-q.z);if(ed<bd&&sight(q,e)){bd=ed;best=e;}}
@@ -49,7 +49,7 @@ function askScientist(n){
   mode='menu';ui(false);if(document.pointerLockElement)document.exitPointerLock();
   const who=['george','lena'][G.clues%2],q='Have you seen a scientist with a metal arm? Where did he go?';
   show(`<div class="card stone"><h3>${who==='george'?'George':'Lena'}</h3><p>"${q}"</p><h3>${n.name}</h3><p>"${n.clue}"</p><button class="go stone" id="t0">Thanks</button></div>`);
-  voiceLine(who,q);setTimeout(()=>{if(mode==='menu'&&G&&G.phase==='ask')voiceLine('npc',n.clue);},3600);
+  voiceLine(who,q);setTimeout(()=>{if(mode==='menu'&&G&&G.phase==='ask')voiceLine(n.voice,n.clue);},4200);
   on('t0',()=>{n.done=true;show(null);mode='play';ui(true);if(++G.clues>=2)startMarch();});
 }
 function startMarch(){G.phase=G.checkpoint='march';G.waves=[-32,-48,-66];G.minis=[];
@@ -71,7 +71,7 @@ function foundMap(){mode='menu';ui(false);if(document.pointerLockElement)documen
 const SCALE_R=M_('stone','#c01c18',{ts:2.6,bump:.09,spec:.8}),SCALE_B=M_('stone','#1c4ad0',{ts:2.6,bump:.09,spec:.8}),HORN=M_('plank','#e8dcc0',{ts:4,spec:.6}),WING=M_('leather','#5a1020',{ts:1.5,spec:.4}),WINGB=M_('leather','#14286a',{ts:1.5,spec:.4});
 /* returns the world position of each mouth so fire can start there */
 function hydra(base,t,o={}){
-  const mouths=[],roar=o.roar||0,flap=o.flap||0,br=Math.sin(t*2)*.04;
+  const mouths=[],heads=[],roar=o.roar||0,flap=o.flap||0,br=Math.sin(t*2)*.04;
   orb(base,0,1.45,0,.85+br,.75+br,1.15,SCALE_R);orb(base,0,1.2,.25,.66,.55,.95,SCALE_B);orb(base,0,1.75,.65,.62,.68,.55,SCALE_R);
   for(let i=0;i<6;i++)orb(base,0,.95+i*.2,1.14-Math.abs(i-2.5)*.05,.36-i*.02,.1,.1,SCALE_B);
   for(const d of[-1,1]){for(const z of[.65,-.65]){seg(base,[d*.55,1.35,z],[d*.95,.75,z+.1],.33,SCALE_R);orb(base,d*.95,.75,z+.1,.22,.22,.22,SCALE_B);seg(base,[d*.95,.75,z+.1],[d*.9,.16,z+.3],.2,SCALE_B);orb(base,d*.9,.13,z+.42,.24,.13,.32,SCALE_R);
@@ -87,21 +87,21 @@ function hydra(base,t,o={}){
     for(let i=1;i<=6;i++){const k=i/6,s=Math.sin(k*Math.PI);pts.push([pts[0][0]+(tgt[0]-pts[0][0])*k+d*s*.25,pts[0][1]+(tgt[1]-pts[0][1])*k+s*.45,pts[0][2]+(tgt[2]-pts[0][2])*k-s*.55]);}
     for(let i=0;i<6;i++){const r=.3-i*.022;seg(base,pts[i],pts[i+1],r,skin);orb(base,...pts[i+1],r*.78,r*.78,r*.78,skin);orb(base,pts[i+1][0],pts[i+1][1]-r*.25,pts[i+1][2]+r*.5,r*.5,r*.62,r*.5,other);
       seg(base,[pts[i][0],pts[i][1]+r*.8,pts[i][2]-r*.3],[pts[i][0],pts[i][1]+r+.24,pts[i][2]-r-.16],.05,HORN,GEO.cone);}
-    const H=T(base,...pts[6],.12-roar*.35,d*.22,0),jaw=.18+roar*.6+(o.breath?.45:0);
+    const mine=o.head===h,H=T(base,...pts[6],mine&&o.pitch!==undefined?o.pitch:.12-roar*.35,mine&&o.yaw!==undefined?o.yaw:d*.22,0),jaw=mine&&o.jaw!==undefined?o.jaw:.18+roar*.6+(o.breath?.45:0);heads[h]=H;
     orb(H,0,.05,.1,.27,.23,.32,skin);seg(H,[0,.06,.2],[0,.02,.82],.18,skin);orb(H,0,.04,.8,.13,.1,.11,skin);const J=T(H,0,-.1,.15,jaw);seg(J,[0,0,0],[0,-.02,.64],.12,other);orb(J,0,.06,.32,.08,.025,.28,FLESH);
     for(const e of[-1,1]){orb(H,e*.19,.15,.27,.065,.045,.045,glow('#ffd020'));orb(H,e*.215,.15,.3,.012,.038,.02,NOSE);seg(H,[e*.1,.22,.3],[e*.3,.24,.1],.06,other);
       seg(H,[e*.15,.2,-.02],[e*.36,.55,-.45],.085,HORN,GEO.cone);seg(H,[e*.22,.02,-.02],[e*.48,.08,-.34],.06,HORN,GEO.cone);orb(H,e*.07,.1,.87,.028,.022,.02,NOSE);
       for(let i=0;i<6;i++){const z=.34+i*.09;seg(H,[e*(.15-i*.01),-.07,z],[e*(.15-i*.01),-.18,z+.02],.022,HORN,GEO.cone);seg(J,[e*(.1-i*.005),.05,z-.14],[e*(.1-i*.005),.15,z-.12],.019,HORN,GEO.cone);}}
-    const m=T(H,0,-.1,.75);mouths.push([m[12],m[13],m[14]]);
+    const m=T(H,0,-.1,.75);mouths.push([m[12],m[13],m[14]]);if(mine){const q=T(H,0,-.1,.9);mouths.tip=[q[12],q[13],q[14]];}
   });
-  return mouths;
+  mouths.heads=heads;return mouths;
 }
 function breathe(from,to){for(let i=0;i<5;i++){const d=sub(to,from),s=rnd(.8,1.3);bits.push({p:[...from],v:[d[0]*s+rnd(-1,1),d[1]*s+3.5+rnd(-1,1),d[2]*s+rnd(-1,1)],r:[rnd(0,6),rnd(0,6)],s:rnd(.14,.38),mat:M_('flat',i%3===0?'#ffd040':i%2?'#ff6010':'#e02800',{emit:2.6,a:.7}),life:rnd(.6,1)});}}
 const SMOKE=M_('flat','#8a847c',{a:.3});
 function smokeCloud(x,z,age,size){if(age<0||age>3.5)return;for(let i=0;i<44;i++){const a=i*2.4,r=size*(1-Math.exp(-age*2))*(.5+rndS(i)*.7);orb(I,x+Math.cos(a)*r,.3+rndS(i+9)*1.2*age,z+Math.sin(a)*r,.5+age*.35,.4+age*.28,.5+age*.35,M_('flat','#8a847c',{a:Math.round(Math.max(.03,.42-age*.12)*50)/50}));}}
 
 /* ---------- finale cutscene ---------- */
-function finaleScene(){audio();startCine(drawFinale,endFinale);startMusic();}
+function finaleScene(){audio();startCine(drawFinale,endFinale);lightMusic(13);}
 function labOutside(){
   const brick=M_('brick','#8a6a60',{ts:.6,bump:.07}),dark=M_('metal','#22262a',{ts:2,spec:.7});
   draw(GEO.box,T(I,0,-.5,0,0,0,0,30,.5,30),M_('ground','#707060',{ts:.3,bump:.07}));
@@ -134,29 +134,39 @@ function drawFinale(dt){
     line=t<9?'Dr Papasavvas: "One cosmic potion, made from a falling star."':t<11?'Dr Papasavvas: "Rise, my masterpiece!"':'';}
   else{const F=forest();W={env:{...F.env,sun:[.3,.55,.8],sunC:[1.5,1.35,1.6],sky:[.3,.32,.46],gnd:[.14,.1,.09],fogD:.014}};lights=[...F.lights,[[3,5,12],[4,4,6]],[[-7,6,9],[9,3,2]],[[7,6,9],[2,4,10]]];scenery(F);flash=1.5;
     const Z=2,LAND=15,y=t<LAND?14*(1-Math.pow(clamp((t-13.2)/(LAND-13.2),0,1),2)):0;
-    once('wind3',13.2,()=>hiss(300,1.8,.6,'bandpass',0,{to:1400,attack:1}));
+    once('heavy',13,()=>startMusic());once('wind3',13.2,()=>hiss(300,1.8,.6,'bandpass',0,{to:1400,attack:1}));
     once('thump',LAND,()=>{thump(0,1);thump(.06,1);tone(70,24,1.6,1,'sine',0,{wet:.6});hiss(400,2,.9,'lowpass',0,{wet:.8});buzz([700,100,300]);burst([0,.3,Z],40,M_('stone','#6a5a48'),7,.14,2);});
-    let gz=11.5,gy=0,gx=-1.6,head=-1,target=null,up=0;const roar=(t>16.6&&t<19.6)||(t>26&&t<28)?1:0,fire=t>19.8&&t<24.2;
-    if(t>27.2)up=Math.pow((t-27.2)/4,2)*26;
-    const S=3.3,HB=T(I,0,y+up,Z,0,0,0,S);
-    if(t>24.2){head=0;const grab=smooth((t-24.4)/1.5),lift=smooth((t-26)/1.6);const from=[-1.5,3.3,1.55],to=[gx/S,1.7/S,(gz-Z)/S-.1],held=[-1.1,3.9,1.5];
-      target=t<26?mix(from,to,grab):mix(to,held,lift);if(t>26){gx=target[0]*S;gy=target[1]*S+up-1.6;gz=Z+target[2]*S;}}
-    const mouths=hydra(HB,t,{roar,breath:fire,flap:t<LAND||t>26.6,head,target});
+    // 23.6 cut to George, 25.3 the head bites his back, 26.4 he is in its jaws, 28.4 it flies off with him
+    let head=-1,target=null,pitch,yaw,jaw,up=0;const roar=(t>16.6&&t<19.6)||(t>29&&t<30.5)?1:0,fire=t>19.8&&t<23.6;
+    if(t>28.4)up=Math.pow((t-28.4)/3.6,2)*24;
+    const S=3.3,HB=T(I,0,y+up,Z,0,0,0,S),G0=[0,0,13],local=p=>[p[0]/S,(p[1]-up)/S,(p[2]-Z)/S];
+    if(t>23.6){head=0;const come=smooth((t-24)/1.3),lift=smooth((t-26.3)/1.6);
+      const rest=[-1.5,3.3,1.55],bite=local([G0[0],2.75,G0[2]-2.35]),high=local([-2.2,7.2,12]);
+      target=t<26.3?mix(rest,bite,come):mix(bite,high,lift);
+      pitch=t<26.3?.12+.33*come:.45-.55*lift;yaw=t<26.3?-.22*(1-come):.45*lift;
+      jaw=t<24.4?.2:t<25.3?.95*smooth((t-24.4)/.6):t<26.3?.95-.62*smooth((t-25.3)/.25):.22;}
+    const mouths=hydra(HB,t,{roar,breath:fire,flap:t<LAND||t>28,head,target,pitch,yaw,jaw});
     once('roar1',16.6,()=>{SFX.roar();buzz([300,100,900]);});once('roar2',17.3,()=>{voice(0,2.4,62,40,.9,{rasp:22,form:260,drive:11,breath:1});voice(.2,2,240,120,.4,{rasp:50,form:1100,drive:6});});
     once('fire',19.8,()=>{hiss(600,4.4,1,'lowpass',0,{attack:.4,wet:.3});hiss(2400,4.4,.3,'bandpass',0,{attack:.4});});
     if(fire){const a=(t-19.8)*1.7;mouths.forEach((m,i)=>breathe(m,[Math.cos(a+i*2.1)*5.5,.4,11.5+Math.sin(a+i*2.1)*4.5]));lights.push([[0,3,11],[7,2.6,.6]],[[mouths[1][0],mouths[1][1],mouths[1][2]],[6,2,.4]]);}
-    if(t>20.4&&t<28)for(let i=0;i<20;i++){const a=i/20*6.283,x=Math.cos(a)*5,z=11.5+Math.sin(a)*4.2,k=(t*2+i*.3)%1;draw(GEO.cone,T(I,x,0,z,Math.sin(t*9+i)*.2,i,0,.28,.5+(1-k)*.9,.28),M_('flat',i%2?'#ff5808':'#ffb020',{emit:2.2,a:.65}));}
-    once('grab',25.9,()=>{thump(0,.8);SFX.squeal();});
-    human(T(I,gx,gy,gz,0,Math.PI+(t>26?Math.sin(t*14)*.3:0)),GEORGE,{t:t*(t>26?8:1),walk:t>26?t*14:0,amp:t>26?1:0,armR:t>26?[[-.4,1.65,0],[-.5,1.95,.1]]:RIFLE_ARMS.armR,armL:t>26?[[.4,1.65,0],[.5,1.95,.1]]:RIFLE_ARMS.armL});
-    human(T(I,1.7,0,11.8,0,Math.PI),LENA,{t,...RIFLE_ARMS});gun('rifle',T(I,1.78,1.26,11.38,0,Math.PI));
+    if(t>20.4&&t<23.6)for(let i=0;i<20;i++){const a=i/20*6.283,x=Math.cos(a)*5,z=11.5+Math.sin(a)*4.2,k=(t*2+i*.3)%1;draw(GEO.cone,T(I,x,0,z,Math.sin(t*9+i)*.2,i,0,.28,.5+(1-k)*.9,.28),M_('flat',i%2?'#ff5808':'#ffb020',{emit:2.2,a:.65}));}
+    once('grab',25.3,()=>{thump(0,1);SFX.chomp();SFX.squeal();buzz([200,60,400]);});once('gulp',27.2,()=>SFX.chomp());once('roar3',29,()=>{SFX.roar();});
+    if(t<23.6){human(T(I,-1.6,0,11.5,0,Math.PI),GEORGE,{t,...RIFLE_ARMS});}
+    else if(t<25.45){// George turns to run; the head comes down behind him
+      human(T(I,G0[0],0,G0[2],0,0),GEORGE,{t,lean:t>25.3?.35:0,walk:0,armR:t>24.6?[[-.36,1.3,.1],[-.3,1.6,.3]]:null,armL:t>24.6?[[.36,1.3,.1],[.3,1.6,.3]]:null,curl:.1});}
+    else{// swallowed to the waist: only his kicking legs hang from the jaws
+      const m=mouths.tip,kick=t*11,big=1.3;
+      human(T(I,m[0],m[1]-.92*big,m[2],0,.5),{...GEORGE,legsOnly:true,size:big},{walk:kick,amp:1,t});}
+    human(T(I,1.9,0,12.6,0,Math.PI),LENA,{t,...(t<25.3?RIFLE_ARMS:{armR:[[-.36,1.3,.1],[-.3,1.62,.28]]}),talk:t>26});
     smokeCloud(0,Z,t-LAND,7);
-    eye=t<16.6?mix([7,2.4,29],[5,2,28],(t-13)/3.6):t<19.6?mix([2,1.6,27],[1,1.8,25],(t-16.6)/3):t<24.2?mix([-12,7,27],[11,8,27],(t-19.6)/4.6):mix([7,3,25],[5,4,28],(t-24.2)/5);
-    look=t<LAND?[0,Math.max(7,y*.7+7),Z]:[0,t>27.2?7+up*.6:7,4];fov=1.05;
+    eye=t<16.6?mix([3.5,2.4,29],[2.5,2,28],(t-13)/3.6):t<19.6?mix([2,1.6,27],[1,1.8,25],(t-16.6)/3):t<23.6?mix([-3.8,7,28],[3.8,8,28],(t-19.6)/4):t<28.4?mix([4.3,1.9,15.4],[4.4,2.6,14.2],(t-23.6)/3):mix([3,3,27],[1.5,4,30],(t-27.4)/4);
+    if(t>=26.5&&t<28.4){const m=mouths.tip;eye=mix(eye,[m[0]+4.4,m[1]-.8,m[2]+2.4],(t-26.5)/.7);}
+    look=t<LAND?[0,Math.max(7,y*.7+7),Z]:t<23.6?[0,7,4]:t<28.4?mix([0,1.9,12],[mouths.tip?mouths.tip[0]:0,(mouths.tip?mouths.tip[1]:3)-.6,mouths.tip?mouths.tip[2]:12],(t-26.3)/.8):[-1,6+up*.7,9];fov=t>23.6&&t<28.4?1.02:1.05;
     if((t>LAND&&t<LAND+.8)||(t>16.6&&t<18)){const sh=t<16?.22:.08;eye=shake(eye,sh);}
-    line=t<15.4?'':t<19.6?'George: "What IS that thing?!"':t<24.2?'Lena: "Get down! It is breathing fire!"':t<26.4?'George: "It has got me! HELP!"':t<29?'Lena: "GEORGE!"':'';}
+    line=t<15.4?'':t<19.6?'George: "What IS that thing?!"':t<23.6?'Lena: "Get down! It is breathing fire!"':t<25.4?'':t<28.4?'George: "It has got me! HELP!"':t<31?'Lena: "GEORGE!"':'';}
   subtitle(line);stepBits(dt);$('fx').style.boxShadow='inset 0 0 160px #000';
-  $('fx').style.background=t>12.6&&t<13.4?`rgba(220,200,255,${1-Math.abs(t-13)/.4})`:t>30?`rgba(0,0,0,${Math.min(1,t-30)})`:'';
+  $('fx').style.background=t>12.6&&t<13.4?`rgba(220,200,255,${1-Math.abs(t-13)/.4})`:t>31.6?`rgba(0,0,0,${Math.min(1,t-31.6)})`:'';
   render(eye,look,W.env,lights,flash,fov);
-  if(t>31.2)endFinale();
+  if(t>32.8)endFinale();
 }
 function endFinale(){stopMusic();closeCine();mode='menu';show(`<h1>TO BE CONTINUED...</h1><p>The three-headed dragon has taken George.<br>${esc(hero.name)} and Lena are going after him.</p><button class="go stone" id="ok">Back to the title</button>`);on('ok',title);voiceLine('lena','Hold on, George. We are coming.');}

@@ -1,11 +1,7 @@
 'use strict';
 /* ---------- voice and hit callout ---------- */
-function speak(text,pitch=1,rate=1){try{
-  if(window.Android&&window.Android.say)window.Android.say(text,pitch,rate);
-  else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.pitch=pitch;u.rate=rate;speechSynthesis.cancel();speechSynthesis.speak(u);}
-}catch(e){}}
 let niceAt=0;
-function nice(){if(clock-niceAt<.9)return;niceAt=clock;speak('nice',1.2,1.2);const n=$('nice');n.classList.remove('show');void n.offsetWidth;n.classList.add('show');}
+function nice(){if(clock-niceAt<.9)return;niceAt=clock;play('soldier-nice','fx');const n=$('nice');n.classList.remove('show');void n.offsetWidth;n.classList.add('show');}
 
 /* ---------- the supplied howl and feeding clip ---------- */
 let clipBuf=null,clipSrc=null,clipLoading=false;
@@ -17,7 +13,7 @@ function playClip(){if(!AC||!clipBuf){SFX.howl();return;}stopClip();const s=AC.c
 function stopClip(){if(clipSrc){try{clipSrc.stop();}catch(e){}clipSrc=null;}}
 
 function startCine(draw,end){show(null);ui(false);mode='cine';bits=[];$('cine').classList.remove('hide');$('sub').textContent='';$('fx').style.background='';cine={t:0,fired:{},draw,end};}
-function closeCine(){cine=null;bits=[];$('cine').classList.add('hide');$('fx').style.background='';$('moon').classList.add('hide');}
+function closeCine(){stopVoice();cine=null;bits=[];$('cine').classList.add('hide');$('fx').style.background='';$('moon').classList.add('hide');}
 function subtitle(line){if($('sub').textContent!==line)$('sub').textContent=line;}
 function shake(eye,n){return[eye[0]+rnd(-n,n),eye[1]+rnd(-n,n),eye[2]];}
 
@@ -64,8 +60,8 @@ function drawDoor(dt){
 function endDoor(){stopClip();closeCine();enter('hunt');}
 
 /* ---------- half health: the doctor, the moon, the red werewolf ---------- */
-const RFUR=M_('fur','#a3241a',{ts:2.2,bump:.09,spec:.2,emit:.12}),RFUR2=M_('fur','#5c100c',{ts:2.5,bump:.09,emit:.1}),RBELLY=M_('fur','#c2483a',{ts:2.5,bump:.08});
-function beast(M,pose,scale,red){const from=LIST.length;werewolf(M,pose,scale);if(red){const eye=glow('#ffb81c');for(let i=from;i<LIST.length;i++){const m=LIST[i][2];LIST[i][2]=m===FUR?RFUR:m===FUR2?RFUR2:m===BELLY?RBELLY:m===eye?M_('flat','#fff000',{emit:7}):m;}}}
+const RFUR=M_('strand','#a82418',{ts:2.4,bump:.08,spec:.15,emit:.12}),RFUR2=M_('strand','#590f0a',{ts:2.6,bump:.08,emit:.1}),RBELLY=M_('strand','#bc4434',{ts:2.6,bump:.07});
+function beast(M,pose,scale,red){const from=LIST.length;werewolf(M,pose,scale);if(red){const eye=M_('flat','#ff6a08',{emit:1.7});for(let i=from;i<LIST.length;i++){const m=LIST[i][2];LIST[i][2]=m===FUR?RFUR:m===FUR2?RFUR2:m===BELLY?RBELLY:m===eye?M_('flat','#fff000',{emit:7}):m;}}}
 function enrage(){const f=G.foe;Object.assign(f,{red:true,speed:5.9,dmg:99,swing:.45,rest:.55,cd:2,howl:1.6,atk:0,nextRoar:3});G.raged=true;}
 const moonCv=document.getElementById('moon'),moonTex=(()=>{const c=canvas(512,x=>{x.fillStyle='#e9e5d2';x.beginPath();x.arc(256,256,200,0,7);x.fill();x.save();x.clip();
   for(let i=0;i<420;i++){const r=rnd(3,i<14?75:i<60?28:11),a=rnd(0,7),d=Math.sqrt(Math.random())*200,cx=256+Math.cos(a)*d,cy=256+Math.sin(a)*d,sh=x.createRadialGradient(cx,cy,0,cx,cy,r);const al=i<14?rnd(.25,.45):rnd(.08,.25);sh.addColorStop(0,`rgba(95,92,82,${al})`);sh.addColorStop(.7,`rgba(95,92,82,${al*.6})`);sh.addColorStop(1,'rgba(95,92,82,0)');x.fillStyle=sh;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();if(i>60&&i%3===0){x.strokeStyle='rgba(255,253,240,.45)';x.lineWidth=1.2;x.beginPath();x.arc(cx,cy,r*.6,2.4,5.6);x.stroke();}}x.restore();});return c;})();
@@ -74,15 +70,25 @@ function paintMoon(k){const w=moonCv.width=innerWidth,h=moonCv.height=innerHeigh
   const g2=x.createRadialGradient(w/2,h/2,s*.3,w/2,h/2,s*(.5+k*.4));g2.addColorStop(0,`rgba(200,210,255,${.15+k*.3})`);g2.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g2;x.fillRect(0,0,w,h);
   x.drawImage(moonTex,w/2-s/2,h/2-s/2,s,s);
   if(k<1){x.save();x.beginPath();x.arc(w/2,h/2,s*200/512+1,0,7);x.clip();x.fillStyle='rgba(4,6,15,.96)';x.beginPath();x.arc(w/2-s*.22-s*.9*k,h/2,s*200/512,0,7);x.fill();x.restore();}}
-function rageScene(){G.seenRage=true;startCine(drawRage,endRage);SFX.growl();}
+function rageScene(){G.seenRage=true;startCine(drawRage,endRage);lightMusic(7.4);SFX.growl();}
+/* what the doctor's camera sees: the real clearing, the werewolf, and the three of you */
+function feed(t){
+  const W=forest(),f=G.foe,p=G.p,a=Math.atan2(p.z-f.z,p.x-f.x);scenery(W);
+  werewolf(T(I,f.x,0,f.z,0,face(a)),{t:t*2,attack:(t*.9)%1,howl:t%3>2?1:0},1.1);
+  const hurt=(t*.9)%1>.7?.15:0;
+  human(T(I,p.x,0,p.z,0,face(a+Math.PI)),lookOf(hero),{t,lean:hurt,...RIFLE_ARMS});
+  [G.g,G.l].forEach((q,i)=>q&&human(T(I,q.x,0,q.z,0,face(Math.atan2(f.z-q.z,f.x-q.x))),i?LENA:GEORGE,{t:t+i,...RIFLE_ARMS}));
+  const mx=(f.x+p.x)/2,mz=(f.z+p.z)/2,d=Math.max(5,Math.hypot(p.x-f.x,p.z-f.z)*.8+3.5);
+  render([mx+Math.cos(a+1.35)*d,4.2,mz+Math.sin(a+1.35)*d],[mx,1,mz],{...W.env,sky:[.3,.36,.55],fogD:.012},[...W.lights,[[mx,4,mz],[4,4,5]]],1,.75,[640,384]);
+  capture();
+}
 function drawRage(dt){
   cine.t+=dt;const t=cine.t;let eye,look,line='',W,lights,fov=.9,flash=0;
   $('moon').classList.toggle('hide',!(t>=7.5&&t<11.5));
-  if(t<7.5){W=lab();lights=[...W.lights,[[0,1.7,-5.2],[.6,2,1.4]]];scenery(W);
+  if(t<7.5){if((cine.n=(cine.n||0)+1)%5===1)feed(t);W=lab();lights=[...W.lights,[[0,1.7,-5.2],[.6,2,1.4]]];scenery(W);
     const dark=M_('metal','#2c3236',{ts:2,spec:.8}),hit=t>4;
     draw(GEO.box,T(I,0,.95,-5.6,0,0,0,1.3,.05,.6),dark);for(const s of[-1,1])draw(GEO.box,T(I,s*1.15,.46,-5.6,0,0,0,.08,.46,.5),dark);
-    draw(GEO.box,T(I,0,1.55,-6.05,0,0,0,.75,.47,.05),dark);draw(GEO.box,T(I,0,1.55,-5.99,0,0,0,.69,.41,.01),M_('flat','#1d5a40',{emit:1.1}));
-    beast(T(I,Math.sin(t*2)*.15,1.18,-5.92,0,.3),{t,walk:t*9,amp:1},.3,false);
+    draw(GEO.box,T(I,0,1.55,-6.05,0,0,0,.75,.47,.05),dark);draw(GEO.slab,T(I,0,1.55,-5.985,0,0,0,.69,.41,.006),M_('screen','#ffffff'));
     let arm=[[-.3,1.15,.2],[-.24,1.05,.42]],lean=0;
     if(t>2.8&&t<4){const k=smooth((t-2.8)/1);arm=[mix([-.3,1.15,.2],[-.45,1.65,.05],k),mix([-.24,1.05,.42],[-.35,2.05,.2],k)];}
     if(hit){arm=[[-.3,1.22,.26],[-.18,1.0,.58]];lean=.12;}
@@ -107,4 +113,4 @@ function drawRage(dt){
   render(eye,look,W.env,lights,flash,fov);
   if(t>15.5)endRage();
 }
-function endRage(){closeCine();enrage();mode='play';ui(true);}
+function endRage(){stopMusic();closeCine();enrage();mode='play';ui(true);}

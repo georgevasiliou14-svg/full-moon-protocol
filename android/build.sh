@@ -6,7 +6,7 @@ BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"
 JAR="$SDK/platforms/$(ls "$SDK/platforms" | grep -E '^android-[0-9]+$' | sort -V | tail -1)/android.jar"
 OUT=build
 rm -rf "$OUT" && mkdir -p "$OUT/assets" "$OUT/classes" "$OUT/dex"
-cp index.html style.css engine.js audio.js models.js clip.js story.js street.js voices.js chapter3.js game.js "$OUT/assets/"
+cp index.html style.css engine.js audio.js models.js clip.js story.js street.js voices.js chapter3.js game.js cards.js "$OUT/assets/"
 mkdir -p "$OUT/assets/voices" && find voices -name "*.mp3" -exec cp {} "$OUT/assets/voices/" \;
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" --manifest android/AndroidManifest.xml -A "$OUT/assets" "$OUT/res.zip"
